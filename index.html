@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>포산고 PAPS 체력측정 입력</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --blue: #1a6bcc;
+    --blue-light: #e8f0fc;
+    --blue-mid: #4a90d9;
+    --green: #1a8c5b;
+    --green-light: #e6f5ee;
+    --red: #c0392b;
+    --red-light: #fdecea;
+    --gray-900: #1a1a1a;
+    --gray-700: #444;
+    --gray-500: #888;
+    --gray-300: #ccc;
+    --gray-100: #f5f5f5;
+    --white: #ffffff;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    background: var(--gray-100);
+    color: var(--gray-900);
+    min-height: 100vh;
+  }
+  /* ── 헤더 ── */
+  .app-header {
+    background: var(--blue);
+    color: #fff;
+    padding: 18px 20px 14px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 8px rgba(0,0,0,.18);
+  }
+  .app-header h1 { font-size: 17px; font-weight: 700; letter-spacing: -0.3px; }
+  .app-header p  { font-size: 12px; opacity: .8; margin-top: 3px; }
+  /* ── 탭 ── */
+  .tabs {
+    display: flex;
+    background: var(--white);
+    border-bottom: 1.5px solid var(--gray-300);
+    position: sticky;
+    top: 70px;
+    z-index: 99;
+  }
+  .tab-btn {
+    flex: 1; padding: 12px 0; text-align: center;
+    font-size: 14px; font-weight: 500; color: var(--gray-500);
+    border: none; background: none; cursor: pointer;
+    border-bottom: 2.5px solid transparent;
+    transition: all .15s;
+  }
+  .tab-btn.active { color: var(--blue); border-bottom-color: var(--blue); }
+  /* ── 패널 ── */
+  .panel { display: none; padding: 16px; max-width: 480px; margin: 0 auto; }
+  .panel.active { display: block; }
+  /* ── 카드 ── */
+  .card {
+    background: var(--white);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700; color: var(--gray-700);
+    margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
+  }
+  .card-title .icon {
+    width: 22px; height: 22px; border-radius: 6px;
+    background: var(--blue-light); color: var(--blue);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+  }
+  /* ── 폼 요소 ── */
+  label { display: block; font-size: 11px; color: var(--gray-500); margin-bottom: 4px; font-weight: 500; }
+  select, input[type=number], input[type=text], input[type=password] {
+    width: 100%; padding: 10px 12px;
+    border: 1.5px solid var(--gray-300); border-radius: var(--radius-sm);
+    font-size: 15px; font-family: inherit; background: var(--white); color: var(--gray-900);
+    outline: none; transition: border-color .15s;
+    -webkit-appearance: none; appearance: none;
+  }
+  select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23888' d='M6 8L0 0h12z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 32px; }
+  select:focus, input:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(26,107,204,.1); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .field { margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+  /* ── 버튼 ── */
+  .btn-primary {
+    width: 100%; padding: 14px;
+    background: var(--blue); color: #fff;
+    border: none; border-radius: var(--radius-sm);
+    font-size: 15px; font-weight: 700; font-family: inherit;
+    cursor: pointer; transition: background .15s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .btn-primary:hover { background: #1558ad; }
+  .btn-primary:active { background: #0f469a; transform: scale(.99); }
+  .btn-secondary {
+    width: 100%; padding: 13px;
+    background: var(--gray-100); color: var(--gray-700);
+    border: 1.5px solid var(--gray-300); border-radius: var(--radius-sm);
+    font-size: 15px; font-weight: 500; font-family: inherit;
+    cursor: pointer; transition: background .15s;
+  }
+  .btn-secondary:hover { background: #e8e8e8; }
+  .btn-row { display: flex; gap: 8px; }
+  .btn-row .btn-primary, .btn-row .btn-secondary { flex: 1; }
+  .btn-dl {
+    width: 100%; padding: 12px;
+    background: var(--green-light); color: var(--green);
+    border: 1.5px solid #a3d9be; border-radius: var(--radius-sm);
+    font-size: 14px; font-weight: 700; font-family: inherit;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    margin-bottom: 10px;
+  }
+  .btn-dl:hover { background: #d0eddf; }
+  /* ── 메시지 ── */
+  .msg {
+    display: none; padding: 11px 14px; border-radius: var(--radius-sm);
+    font-size: 13px; margin-top: 10px; align-items: center; gap: 8px;
+  }
+  .msg.show { display: flex; }
+  .msg.success { background: var(--green-light); color: var(--green); border: 1px solid #a3d9be; }
+  .msg.error   { background: var(--red-light);   color: var(--red);   border: 1px solid #f5b7b1; }
+  /* ── 스텝 ── */
+  .step { display: none; }
+  .step.active { display: block; }
+  /* ── 뒤로가기 ── */
+  .back-btn {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 13px; color: var(--gray-500); cursor: pointer; padding: 4px 0;
+    margin-bottom: 12px; background: none; border: none; font-family: inherit;
+  }
+  .back-btn:hover { color: var(--blue); }
+  /* ── 학생 정보 칩 ── */
+  .student-chip {
+    background: var(--blue-light); border-radius: var(--radius);
+    padding: 12px 14px; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .chip-avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    background: var(--blue); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 700; flex-shrink: 0;
+  }
+  .chip-name { font-size: 16px; font-weight: 700; color: var(--gray-900); }
+  .chip-sub  { font-size: 12px; color: var(--gray-500); margin-top: 1px; }
+  /* ── 측정 그룹 ── */
+  .measure-group {
+    background: var(--white); border-radius: var(--radius);
+    padding: 14px; margin-bottom: 10px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.05);
+    border-left: 3px solid var(--blue);
+  }
+  .measure-title {
+    font-size: 13px; font-weight: 700; color: var(--blue);
+    margin-bottom: 10px;
+  }
+  .sub-label { font-size: 11px; color: var(--gray-500); margin-bottom: 4px; font-weight: 500; }
+  /* ── 확인 테이블 ── */
+  .confirm-table { width: 100%; border-collapse: collapse; }
+  .confirm-table tr { border-bottom: 1px solid var(--gray-100); }
+  .confirm-table tr:last-child { border-bottom: none; }
+  .confirm-table td { padding: 8px 4px; font-size: 13px; vertical-align: middle; }
+  .confirm-table td:first-child { color: var(--gray-500); width: 42%; }
+  .confirm-table .val-cell { font-weight: 600; }
+  .confirm-table .edit-cell { width: 36px; text-align: right; }
+  .inline-edit-wrap { display: none; align-items: center; gap: 6px; margin-top: 4px; }
+  .inline-edit-wrap.show { display: flex; }
+  .inline-edit-wrap input { flex: 1; padding: 7px 8px; font-size: 14px; border: 1.5px solid var(--blue); border-radius: var(--radius-sm); font-family: inherit; outline: none; color: var(--gray-900); background: var(--white); }
+  .btn-edit { background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px; color: var(--gray-500); border-radius: 4px; line-height: 1; }
+  .btn-edit:hover { background: var(--blue-light); color: var(--blue); }
+  .btn-save-inline { padding: 6px 10px; font-size: 12px; font-weight: 700; background: var(--blue); color: #fff; border: none; border-radius: var(--radius-sm); cursor: pointer; white-space: nowrap; font-family: inherit; }
+  .btn-save-inline:hover { background: #1558ad; }
+  .miss { color: var(--gray-300); font-weight: 400; }
+  /* ── 관리자 ── */
+  .pw-box { text-align: center; padding: 2rem 1rem; }
+  .pw-box .lock-icon { font-size: 36px; margin-bottom: 12px; }
+  .pw-box p { font-size: 13px; color: var(--gray-500); margin-bottom: 14px; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+  .stat-card {
+    background: var(--white); border-radius: var(--radius);
+    padding: 14px; text-align: center;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .stat-num { font-size: 26px; font-weight: 700; color: var(--blue); }
+  .stat-lbl { font-size: 11px; color: var(--gray-500); margin-top: 3px; }
+  .filter-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  .filter-row select { flex: 1; font-size: 13px; }
+  /* ── 테이블 ── */
+  .tbl-wrap {
+    overflow-x: auto; border-radius: var(--radius);
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+    margin-bottom: 12px; max-height: 380px; overflow-y: auto;
+  }
+  table { width: 100%; border-collapse: collapse; background: var(--white); }
+  thead { position: sticky; top: 0; z-index: 2; }
+  th {
+    background: var(--blue); color: #fff;
+    padding: 8px 7px; font-size: 10px; font-weight: 600;
+    white-space: nowrap; text-align: center;
+  }
+  td {
+    padding: 7px 7px; font-size: 11px; text-align: center;
+    border-bottom: 1px solid var(--gray-100); white-space: nowrap;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:nth-child(even) td { background: #f9faff; }
+  .empty-state { text-align: center; padding: 2rem; color: var(--gray-500); font-size: 13px; }
+  .empty-state .icon { font-size: 30px; margin-bottom: 8px; }
+  /* ── 이름 입력 표시 ── */
+  .name-display {
+    padding: 10px 12px; border: 1.5px solid var(--gray-300);
+    border-radius: var(--radius-sm); background: var(--gray-100);
+    font-size: 15px; color: var(--gray-900); min-height: 44px;
+  }
+  .name-display.filled { background: var(--blue-light); border-color: var(--blue); color: var(--blue); font-weight: 700; }
+  /* ── 등급 결과 카드 ── */
+  .result-final {
+    text-align: center; padding: 18px 0 10px;
+    border-bottom: 1px solid var(--gray-100); margin-bottom: 14px;
+  }
+  .result-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 72px; height: 72px; border-radius: 50%;
+    font-size: 28px; font-weight: 900; margin-bottom: 8px;
+    border: 4px solid;
+  }
+  .badge-1 { background:#fff8e1; color:#f57f17; border-color:#f57f17; }
+  .badge-2 { background:#e8f5e9; color:#2e7d32; border-color:#2e7d32; }
+  .badge-3 { background:#e3f2fd; color:#1565c0; border-color:#1565c0; }
+  .badge-4 { background:#fce4ec; color:#880e4f; border-color:#880e4f; }
+  .badge-5 { background:#f5f5f5; color:#616161; border-color:#616161; }
+  .result-grade-label { font-size: 13px; color: var(--gray-500); }
+  .result-score-total { font-size: 22px; font-weight: 700; color: var(--gray-900); margin-top: 4px; }
+  .result-items { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .result-item {
+    background: var(--gray-100); border-radius: var(--radius-sm);
+    padding: 10px; text-align: center;
+  }
+  .result-item-label { font-size: 11px; color: var(--gray-500); margin-bottom: 4px; }
+  .result-item-val { font-size: 15px; font-weight: 700; color: var(--gray-900); }
+  .result-item-grade { font-size: 11px; margin-top: 2px; }
+  .g1{color:#f57f17} .g2{color:#2e7d32} .g3{color:#1565c0} .g4{color:#880e4f} .g5{color:#616161}
+  .result-note { font-size: 11px; color: var(--gray-500); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--gray-100); line-height: 1.6; }
+  /* ── 반응형 ── */
+  @media (max-width: 360px) {
+    .grid3 { grid-template-columns: 1fr 1fr; }
+    .grid3 .field:last-child { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-header">
+  <h1>🏃 포산고등학교 PAPS 체력측정</h1>
+  <p>2026학년도 체력측정 데이터 입력 시스템</p>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('student')">✏️ 학생 입력</button>
+  <button class="tab-btn" onclick="switchTab('admin')">🔒 교사용</button>
+</div>
+
+<!-- ═══════════════════════════ 학생 패널 ═══════════════════════════ -->
+<div id="panel-student" class="panel active">
+
+  <!-- STEP 1: 학생 선택 -->
+  <div id="step-select" class="step active">
+    <div class="card">
+      <div class="card-title"><span class="icon">👤</span> 본인 확인</div>
+      <div class="grid3" style="margin-bottom:10px">
+        <div class="field">
+          <label>학년</label>
+          <select id="sel-grade" onchange="updateClass()">
+            <option value="">학년</option>
+            <option value="1">1학년</option>
+            <option value="3">3학년</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>반</label>
+          <select id="sel-class" onchange="updateStudents()">
+            <option value="">반</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>번호</label>
+          <select id="sel-num" onchange="updateName()">
+            <option value="">번호</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label>이름 확인</label>
+        <div class="name-display" id="name-display">학년 · 반 · 번호를 선택하세요</div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>성별</label>
+        <div style="display:flex;gap:8px">
+          <label style="flex:1;display:flex;align-items:center;gap:6px;padding:10px 12px;border:1.5px solid var(--gray-300);border-radius:var(--radius-sm);cursor:pointer;font-size:14px;color:var(--gray-900);font-weight:400" id="sex-m-label">
+            <input type="radio" name="sex" value="M" id="sex-m" onchange="updateSexStyle()" checked style="width:auto"> 남자
+          </label>
+          <label style="flex:1;display:flex;align-items:center;gap:6px;padding:10px 12px;border:1.5px solid var(--gray-300);border-radius:var(--radius-sm);cursor:pointer;font-size:14px;color:var(--gray-900);font-weight:400" id="sex-f-label">
+            <input type="radio" name="sex" value="F" id="sex-f" onchange="updateSexStyle()" style="width:auto"> 여자
+          </label>
+        </div>
+      </div>
+    </div>
+    <button class="btn-primary" onclick="goToInput()">측정값 입력하기 →</button>
+    <div id="msg-select" class="msg error">⚠️ <span></span></div>
+  </div>
+
+  <!-- STEP 2: 측정값 입력 -->
+  <div id="step-input" class="step">
+    <button class="back-btn" onclick="showStep('step-select')">← 학생 선택으로</button>
+
+    <div class="student-chip" id="student-chip">
+      <div class="chip-avatar" id="chip-avatar">-</div>
+      <div>
+        <div class="chip-name" id="chip-name">-</div>
+        <div class="chip-sub" id="chip-sub">-</div>
+      </div>
+    </div>
+
+    <div class="measure-group">
+      <div class="measure-title">🏃 왕복오래달리기</div>
+      <div class="field">
+        <label>횟수 (회)</label>
+        <input type="number" id="m-shuttle" placeholder="예) 40" min="0" max="300" step="1">
+      </div>
+    </div>
+
+    <div class="measure-group">
+      <div class="measure-title">🤸 앉아 윗몸 앞으로 굽히기</div>
+      <div class="grid2">
+        <div class="field">
+          <label>1차 측정 (cm)</label>
+          <input type="number" id="m-flex1" placeholder="예) 12.5" step="0.1">
+        </div>
+        <div class="field">
+          <label>2차 측정 (cm)</label>
+          <input type="number" id="m-flex2" placeholder="예) 13.0" step="0.1">
+        </div>
+      </div>
+    </div>
+
+    <div class="measure-group">
+      <div class="measure-title">💪 악력</div>
+      <div class="grid2" style="margin-bottom:10px">
+        <div>
+          <div class="sub-label">1차 오른쪽 (kg)</div>
+          <input type="number" id="m-grip-1r" placeholder="예) 32.5" step="0.1">
+        </div>
+        <div>
+          <div class="sub-label">1차 왼쪽 (kg)</div>
+          <input type="number" id="m-grip-1l" placeholder="예) 30.0" step="0.1">
+        </div>
+      </div>
+      <div class="grid2">
+        <div>
+          <div class="sub-label">2차 오른쪽 (kg)</div>
+          <input type="number" id="m-grip-2r" placeholder="예) 33.0" step="0.1">
+        </div>
+        <div>
+          <div class="sub-label">2차 왼쪽 (kg)</div>
+          <input type="number" id="m-grip-2l" placeholder="예) 31.0" step="0.1">
+        </div>
+      </div>
+    </div>
+
+    <div class="measure-group">
+      <div class="measure-title">⚡ 50m 달리기</div>
+      <div class="field">
+        <label>기록 (초)</label>
+        <input type="number" id="m-run50" placeholder="예) 8.45" step="0.01">
+      </div>
+    </div>
+
+    <div class="measure-group">
+      <div class="measure-title">📏 신체계측</div>
+      <div class="grid2">
+        <div class="field">
+          <label>신장 (cm)</label>
+          <input type="number" id="m-height" placeholder="예) 168.0" step="0.1">
+        </div>
+        <div class="field">
+          <label>체중 (kg)</label>
+          <input type="number" id="m-weight" placeholder="예) 60.5" step="0.1">
+        </div>
+      </div>
+    </div>
+
+    <button class="btn-primary" onclick="goToConfirm()" style="margin-top:4px">입력 내용 확인 →</button>
+    <div id="msg-input" class="msg error">⚠️ <span></span></div>
+  </div>
+
+  <!-- STEP 3: 최종 확인 -->
+  <div id="step-confirm" class="step">
+    <button class="back-btn" onclick="showStep('step-input')">← 입력 화면으로</button>
+
+    <div class="card">
+      <div class="card-title"><span class="icon">✅</span> 입력 내용 확인 · 수정</div>
+      <p style="font-size:12px;color:var(--gray-500);margin-bottom:12px">✏️ 항목 옆 버튼을 눌러 바로 수정할 수 있습니다.</p>
+      <table class="confirm-table" id="confirm-table"></table>
+    </div>
+
+    <button class="btn-primary" onclick="submitData()">💾 저장 완료</button>
+    <div id="msg-confirm" class="msg success">✅ <span></span></div>
+
+    <div id="result-card" style="display:none;margin-top:16px">
+      <div class="card">
+        <div class="card-title"><span class="icon">🏅</span> 나의 체력 등급 결과</div>
+        <div id="result-body"></div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /panel-student -->
+
+<!-- ═══════════════════════════ 교사 패널 ═══════════════════════════ -->
+<div id="panel-admin" class="panel">
+
+  <div id="admin-locked">
+    <div class="card pw-box">
+      <div class="lock-icon">🔐</div>
+      <p>교사 전용 관리 화면입니다.<br>비밀번호를 입력하세요.</p>
+      <div class="field">
+        <input type="password" id="pw-input" placeholder="비밀번호" onkeydown="if(event.key==='Enter')checkPw()">
+      </div>
+      <button class="btn-primary" onclick="checkPw()">확인</button>
+      <div id="pw-msg" class="msg error" style="margin-top:10px">⚠️ 비밀번호가 틀렸습니다.</div>
+    </div>
+  </div>
+
+  <div id="admin-unlocked" style="display:none">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-total">0</div>
+        <div class="stat-lbl">전체 입력 건수</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-classes">0</div>
+        <div class="stat-lbl">입력 완료 학급</div>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <select id="filter-grade" onchange="updateFilterClass();renderTable()">
+        <option value="">전체 학년</option>
+        <option value="1">1학년</option>
+        <option value="3">3학년</option>
+      </select>
+      <select id="filter-class" onchange="renderTable()">
+        <option value="">전체 반</option>
+      </select>
+    </div>
+
+    <button class="btn-dl" onclick="fetchFromSheet()" style="background:var(--blue-light);color:var(--blue);border-color:#9cc3ee">🔄 새로고침 (시트에서 다시 불러오기)</button>
+    <button class="btn-dl" onclick="downloadExcel()">📥 엑셀 다운로드 (.xlsx)</button>
+
+    <div class="tbl-wrap">
+      <table id="admin-table">
+        <thead>
+          <tr>
+            <th>학년</th><th>반</th><th>번호</th><th>이름</th>
+            <th>왕복달리기(회)</th><th>굽히기<br>1차(cm)</th><th>굽히기<br>2차(cm)</th>
+            <th>악력1차<br>R(kg)</th><th>악력1차<br>L(kg)</th><th>악력2차<br>R(kg)</th><th>악력2차<br>L(kg)</th>
+            <th>50m달리기(초)</th><th>신장(cm)</th><th>체중(kg)</th>
+          </tr>
+        </thead>
+        <tbody id="tbl-body"></tbody>
+      </table>
+    </div>
+    <div id="tbl-empty" class="empty-state" style="display:none">
+      <div class="icon">📭</div>
+      <div>아직 입력된 데이터가 없습니다.</div>
+    </div>
+  </div>
+</div><!-- /panel-admin -->
+
+<script>
+// ───────────── 학생 데이터 ─────────────
+const STUDENTS = {"1-1":[{"번호":1,"이름":"김규은"},{"번호":2,"이름":"김유담"},{"번호":3,"이름":"김재현"},{"번호":4,"이름":"김정우"},{"번호":5,"이름":"류강민"},{"번호":6,"이름":"명가원"},{"번호":7,"이름":"박도현"},{"번호":8,"이름":"박상아"},{"번호":10,"이름":"박현수"},{"번호":11,"이름":"방서정"},{"번호":12,"이름":"배진욱"},{"번호":13,"이름":"서시우"},{"번호":14,"이름":"신솔희"},{"번호":15,"이름":"신재혁"},{"번호":16,"이름":"윤지헌"},{"번호":17,"이름":"이선연"},{"번호":18,"이름":"이은수"},{"번호":19,"이름":"이지호"},{"번호":20,"이름":"이혜민"},{"번호":21,"이름":"장준영"},{"번호":22,"이름":"조성원"},{"번호":23,"이름":"최예은"},{"번호":24,"이름":"표지원"},{"번호":25,"이름":"하례리"},{"번호":26,"이름":"현주희"},{"번호":27,"이름":"홍현성"}],"1-2":[{"번호":1,"이름":"공태현"},{"번호":2,"이름":"김도연"},{"번호":3,"이름":"김민지"},{"번호":4,"이름":"김보영"},{"번호":5,"이름":"김상윤"},{"번호":6,"이름":"김준범"},{"번호":7,"이름":"김지우"},{"번호":8,"이름":"김진서"},{"번호":9,"이름":"남규랑"},{"번호":10,"이름":"류영진"},{"번호":11,"이름":"박가연"},{"번호":12,"이름":"박경빈"},{"번호":13,"이름":"박지민"},{"번호":14,"이름":"박지성"},{"번호":15,"이름":"박효민"},{"번호":16,"이름":"송하원"},{"번호":17,"이름":"신유정"},{"번호":18,"이름":"염고은"},{"번호":19,"이름":"이윤지"},{"번호":20,"이름":"이준후"},{"번호":21,"이름":"장윤재"},{"번호":22,"이름":"정하윤"},{"번호":23,"이름":"최연우"},{"번호":24,"이름":"최원익"},{"번호":25,"이름":"최하영"},{"번호":26,"이름":"하준영"},{"번호":27,"이름":"한새별"}],"1-3":[{"번호":1,"이름":"강호빈"},{"번호":2,"이름":"곽시은"},{"번호":3,"이름":"김건우"},{"번호":4,"이름":"김민서"},{"번호":5,"이름":"김민수"},{"번호":6,"이름":"김민채"},{"번호":7,"이름":"김민희"},{"번호":8,"이름":"김은솔"},{"번호":9,"이름":"김지원"},{"번호":10,"이름":"박준성"},{"번호":11,"이름":"박진우"},{"번호":12,"이름":"백겸"},{"번호":13,"이름":"석민호"},{"번호":14,"이름":"손정환"},{"번호":15,"이름":"안이준"},{"번호":16,"이름":"엄수민"},{"번호":17,"이름":"유진호"},{"번호":18,"이름":"이시우"},{"번호":19,"이름":"이우람"},{"번호":20,"이름":"이지윤"},{"번호":21,"이름":"임승택"},{"번호":22,"이름":"정다민"},{"번호":23,"이름":"정승현"},{"번호":24,"이름":"정준호"},{"번호":25,"이름":"조승환"},{"번호":26,"이름":"최인서"},{"번호":27,"이름":"허승빈"}],"1-4":[{"번호":1,"이름":"공태현"},{"번호":2,"이름":"곽한솔"},{"번호":3,"이름":"김도연"},{"번호":4,"이름":"김도현"},{"번호":5,"이름":"김동원"},{"번호":6,"이름":"김라희"},{"번호":7,"이름":"김민서"},{"번호":8,"이름":"김민승"},{"번호":9,"이름":"김민채"},{"번호":10,"이름":"김서윤"},{"번호":11,"이름":"김용훈"},{"번호":12,"이름":"김윤서"},{"번호":13,"이름":"김지민"},{"번호":14,"이름":"박규현"},{"번호":15,"이름":"박시후"},{"번호":16,"이름":"배은찬"},{"번호":17,"이름":"서이주"},{"번호":18,"이름":"서정혁"},{"번호":19,"이름":"서주형"},{"번호":20,"이름":"신혜은"},{"번호":21,"이름":"이나원"},{"번호":22,"이름":"이세준"},{"번호":23,"이름":"이은재"},{"번호":24,"이름":"이현준"},{"번호":25,"이름":"장성하"},{"번호":26,"이름":"조수빈"},{"번호":27,"이름":"황서영"}],"1-5":[{"번호":1,"이름":"강민정"},{"번호":2,"이름":"곽승민"},{"번호":3,"이름":"구본아"},{"번호":4,"이름":"권도형"},{"번호":5,"이름":"김건후"},{"번호":6,"이름":"김나윤"},{"번호":7,"이름":"김도형"},{"번호":8,"이름":"김승연"},{"번호":9,"이름":"김아량"},{"번호":10,"이름":"김지윤"},{"번호":11,"이름":"백다은"},{"번호":12,"이름":"백민재"},{"번호":13,"이름":"이민지"},{"번호":14,"이름":"이수빈"},{"번호":15,"이름":"이승윤"},{"번호":16,"이름":"이예은"},{"번호":17,"이름":"이혜진"},{"번호":18,"이름":"임예서"},{"번호":19,"이름":"임예진"},{"번호":20,"이름":"장민성"},{"번호":21,"이름":"전동우"},{"번호":22,"이름":"정서홍"},{"번호":23,"이름":"정연우"},{"번호":24,"이름":"정진호"},{"번호":25,"이름":"조민혁"},{"번호":26,"이름":"조윤아"},{"번호":27,"이름":"최선우"}],"1-6":[{"번호":1,"이름":"공태연"},{"번호":3,"이름":"김도윤"},{"번호":4,"이름":"김예준"},{"번호":5,"이름":"김재윤"},{"번호":6,"이름":"김주하"},{"번호":7,"이름":"김지호"},{"번호":8,"이름":"김효종"},{"번호":9,"이름":"박유림"},{"번호":10,"이름":"신서우"},{"번호":12,"이름":"양채린"},{"번호":13,"이름":"유지원"},{"번호":14,"이름":"윤인서"},{"번호":15,"이름":"이유준"},{"번호":16,"이름":"이윤호"},{"번호":17,"이름":"이은솔"},{"번호":18,"이름":"이지몽"},{"번호":19,"이름":"이지아"},{"번호":20,"이름":"이지호"},{"번호":21,"이름":"전예솜"},{"번호":22,"이름":"전혜리"},{"번호":23,"이름":"정주원"},{"번호":24,"이름":"정혜원"},{"번호":25,"이름":"조예원"},{"번호":26,"이름":"한송미"},{"번호":27,"이름":"황윤호"}],"1-7":[{"번호":1,"이름":"강경서"},{"번호":2,"이름":"곽예린"},{"번호":3,"이름":"김로이"},{"번호":4,"이름":"김민채"},{"번호":5,"이름":"노하민"},{"번호":6,"이름":"박성현"},{"번호":7,"이름":"박준영"},{"번호":8,"이름":"박지훈"},{"번호":9,"이름":"서지안"},{"번호":10,"이름":"석재용"},{"번호":11,"이름":"오지원"},{"번호":12,"이름":"이준희"},{"번호":13,"이름":"이현욱"},{"번호":14,"이름":"이희락"},{"번호":15,"이름":"장은준"},{"번호":16,"이름":"정이안"},{"번호":17,"이름":"진영훈"},{"번호":18,"이름":"최수왕"},{"번호":19,"이름":"한온유"},{"번호":20,"이름":"김단비"}],"1-8":[{"번호":1,"이름":"강린나"},{"번호":2,"이름":"공현호"},{"번호":3,"이름":"김동일"},{"번호":4,"이름":"김유빈"},{"번호":5,"이름":"박시유"},{"번호":6,"이름":"신무환"},{"번호":7,"이름":"신부경"},{"번호":8,"이름":"안서빈"},{"번호":9,"이름":"우성현"},{"번호":10,"이름":"이강우"},{"번호":11,"이름":"이승준"},{"번호":12,"이름":"이예린"},{"번호":13,"이름":"이이레"},{"번호":14,"이름":"이지애"},{"번호":15,"이름":"임주헌"},{"번호":16,"이름":"정유찬"},{"번호":17,"이름":"정재현"},{"번호":18,"이름":"최지안"},{"번호":19,"이름":"전도현"}],"3-1":[{"번호":1,"이름":"권민성"},{"번호":2,"이름":"권시연"},{"번호":3,"이름":"김경윤"},{"번호":4,"이름":"김나은"},{"번호":5,"이름":"김성준"},{"번호":6,"이름":"김아령"},{"번호":7,"이름":"김예진"},{"번호":8,"이름":"김완구"},{"번호":9,"이름":"김은진"},{"번호":10,"이름":"김준서"},{"번호":11,"이름":"김준환"},{"번호":12,"이름":"김지민"},{"번호":13,"이름":"김지혜"},{"번호":14,"이름":"김찬울"},{"번호":15,"이름":"김채원"},{"번호":16,"이름":"김태권"},{"번호":17,"이름":"김환희"},{"번호":18,"이름":"나영림"},{"번호":19,"이름":"박나연"},{"번호":20,"이름":"박정석"},{"번호":21,"이름":"박채윤"},{"번호":22,"이름":"석혜빈"},{"번호":23,"이름":"양지현"},{"번호":24,"이름":"오세인"},{"번호":25,"이름":"윤준호"},{"번호":26,"이름":"이다경"},{"번호":27,"이름":"이예명"},{"번호":28,"이름":"전난희"},{"번호":29,"이름":"최예인"},{"번호":30,"이름":"현유빈"},{"번호":31,"이름":"김연아"}],"3-2":[{"번호":1,"이름":"강다연"},{"번호":2,"이름":"김나현"},{"번호":3,"이름":"김민채"},{"번호":5,"이름":"문관영"},{"번호":6,"이름":"문하연"},{"번호":7,"이름":"박예솔"},{"번호":8,"이름":"서원건"},{"번호":9,"이름":"손현우"},{"번호":10,"이름":"신민지"},{"번호":11,"이름":"신희찬"},{"번호":12,"이름":"옥유찬"},{"번호":13,"이름":"유수인"},{"번호":14,"이름":"윤지희"},{"번호":15,"이름":"이믿음"},{"번호":16,"이름":"이승우"},{"번호":17,"이름":"이지오"},{"번호":18,"이름":"이현민"},{"번호":19,"이름":"이현우"},{"번호":20,"이름":"장대산"},{"번호":21,"이름":"전윤정"},{"번호":22,"이름":"조민주"},{"번호":23,"이름":"차민경"},{"번호":24,"이름":"최예진"},{"번호":25,"이름":"최재혁"},{"번호":26,"이름":"하지연"},{"번호":27,"이름":"한예찬"},{"번호":28,"이름":"홍예원"},{"번호":29,"이름":"황민경"}],"3-3":[{"번호":1,"이름":"김민재"},{"번호":2,"이름":"김선우"},{"번호":3,"이름":"김세연"},{"번호":4,"이름":"김수호"},{"번호":5,"이름":"김은성"},{"번호":6,"이름":"김은지"},{"번호":7,"이름":"김하민"},{"번호":8,"이름":"김현준"},{"번호":9,"이름":"남혜원"},{"번호":10,"이름":"박주원"},{"번호":11,"이름":"백강우"},{"번호":12,"이름":"손현규"},{"번호":13,"이름":"오승민"},{"번호":14,"이름":"이승준"},{"번호":15,"이름":"이윤성"},{"번호":16,"이름":"이준형"},{"번호":17,"이름":"이진주"},{"번호":18,"이름":"TSOY KSENIYA ALEKSANDROVNA"},{"번호":19,"이름":"장수안"},{"번호":20,"이름":"정수현"},{"번호":21,"이름":"정신영"},{"번호":22,"이름":"정유준"},{"번호":23,"이름":"조우진"},{"번호":24,"이름":"황산"}],"3-4":[{"번호":1,"이름":"구도윤"},{"번호":2,"이름":"권도은"},{"번호":3,"이름":"김수연"},{"번호":4,"이름":"김아은"},{"번호":5,"이름":"김원준"},{"번호":6,"이름":"김희준"},{"번호":7,"이름":"박다빈"},{"번호":8,"이름":"박민성"},{"번호":9,"이름":"박찬영"},{"번호":10,"이름":"박효진"},{"번호":11,"이름":"성현준"},{"번호":12,"이름":"신민찬"},{"번호":13,"이름":"신은우"},{"번호":14,"이름":"이현나"},{"번호":15,"이름":"이희정"},{"번호":16,"이름":"임영민"},{"번호":17,"이름":"장우연"},{"번호":18,"이름":"정지후"},{"번호":19,"이름":"최병철"},{"번호":20,"이름":"최현주"},{"번호":21,"이름":"홍현준"}]};
+
+const ADMIN_PW = 'posan3628!';
+const STORE_KEY = 'posan_paps_2026';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwkapn3S8vzObK65dE6lOUyEOa7vsbJwOz0IbXc6FGwgVjVbTAPF3EFsRYfUkKNnDD-vA/exec';
+let submissions = [];
+
+// ───────────── 초기화 ─────────────
+function loadData() {
+  try { submissions = JSON.parse(localStorage.getItem(STORE_KEY) || '[]'); } catch(e) { submissions = []; }
+}
+loadData();
+
+// ───────────── 탭 ─────────────
+function switchTab(t) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => b.classList.toggle('active', (t==='student'&&i===0)||(t==='admin'&&i===1)));
+  document.getElementById('panel-student').classList.toggle('active', t==='student');
+  document.getElementById('panel-admin').classList.toggle('active', t==='admin');
+}
+
+// ───────────── 스텝 ─────────────
+function showStep(id) {
+  document.querySelectorAll('.step').forEach(e => e.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ───────────── 학생 선택 ─────────────
+function updateClass() {
+  const g = document.getElementById('sel-grade').value;
+  const sc = document.getElementById('sel-class');
+  sc.innerHTML = '<option value="">반</option>';
+  document.getElementById('sel-num').innerHTML = '<option value="">번호</option>';
+  setNameDisplay('', false);
+  if (!g) return;
+  const classes = [...new Set(Object.keys(STUDENTS).filter(k=>k.startsWith(g+'-')).map(k=>+k.split('-')[1]))].sort((a,b)=>a-b);
+  classes.forEach(c => { const o = document.createElement('option'); o.value=c; o.textContent=c+'반'; sc.appendChild(o); });
+}
+
+function updateStudents() {
+  const g = document.getElementById('sel-grade').value;
+  const c = document.getElementById('sel-class').value;
+  const sn = document.getElementById('sel-num');
+  sn.innerHTML = '<option value="">번호</option>';
+  setNameDisplay('', false);
+  if (!g||!c) return;
+  const key = g+'-'+c;
+  if (!STUDENTS[key]) return;
+  STUDENTS[key].forEach(s => { const o=document.createElement('option'); o.value=s['번호']; o.textContent=s['번호']+'번'; sn.appendChild(o); });
+}
+
+function updateName() {
+  const g = document.getElementById('sel-grade').value;
+  const c = document.getElementById('sel-class').value;
+  const n = +document.getElementById('sel-num').value;
+  if (!g||!c||!n) { setNameDisplay('', false); return; }
+  const key = g+'-'+c;
+  const s = STUDENTS[key] && STUDENTS[key].find(x=>x['번호']===n);
+  setNameDisplay(s ? s['이름'] : '', !!s);
+}
+
+function setNameDisplay(name, filled) {
+  const el = document.getElementById('name-display');
+  el.textContent = name || '학년 · 반 · 번호를 선택하세요';
+  el.className = 'name-display' + (filled ? ' filled' : '');
+}
+
+function updateSexStyle() {
+  const m = document.getElementById('sex-m').checked;
+  document.getElementById('sex-m-label').style.borderColor = m ? 'var(--blue)' : 'var(--gray-300)';
+  document.getElementById('sex-m-label').style.background  = m ? 'var(--blue-light)' : '';
+  document.getElementById('sex-f-label').style.borderColor = !m ? 'var(--blue)' : 'var(--gray-300)';
+  document.getElementById('sex-f-label').style.background  = !m ? 'var(--blue-light)' : '';
+}
+updateSexStyle();
+
+// ───────────── 스텝1→2 ─────────────
+function goToInput() {
+  const g = document.getElementById('sel-grade').value;
+  const c = document.getElementById('sel-class').value;
+  const n = +document.getElementById('sel-num').value;
+  const name = document.getElementById('name-display').textContent;
+  const sex = document.querySelector('input[name=sex]:checked').value;
+  if (!g||!c||!n||!name||name==='학년 · 반 · 번호를 선택하세요') {
+    showMsg('msg-select','error','학년·반·번호를 모두 선택하세요.'); return;
+  }
+  document.getElementById('msg-select').classList.remove('show');
+  window._cur = { grade:g, class:c, num:n, name, sex };
+
+  // 아바타 이니셜
+  const init = name.slice(-1);
+  document.getElementById('chip-avatar').textContent = init;
+  document.getElementById('chip-name').textContent = name;
+  document.getElementById('chip-sub').textContent = `${g}학년 ${c}반 ${n}번`;
+
+  // 기존 데이터 불러오기
+  const ex = submissions.find(s=>s.grade===g&&s.class===c&&s.num===n);
+  const fields = ['shuttle','flex1','flex2','grip-1r','grip-1l','grip-2r','grip-2l','run50','height','weight'];
+  const keys   = ['shuttle','flex1','flex2','grip1r','grip1l','grip2r','grip2l','run50','height','weight'];
+  fields.forEach((f,i) => { document.getElementById('m-'+f).value = ex ? (ex[keys[i]]||'') : ''; });
+
+  showStep('step-input');
+}
+
+// ───────────── 스텝2→3 ─────────────
+const CONFIRM_FIELDS = [
+  { key:'shuttle', label:'왕복오래달리기', unit:'회',  step:'1',    min:'0' },
+  { key:'flex1',   label:'앉아굽히기 1차', unit:'cm', step:'0.1'  },
+  { key:'flex2',   label:'앉아굽히기 2차', unit:'cm', step:'0.1'  },
+  { key:'grip1r',  label:'악력 1차 오른쪽',unit:'kg', step:'0.1'  },
+  { key:'grip1l',  label:'악력 1차 왼쪽',  unit:'kg', step:'0.1'  },
+  { key:'grip2r',  label:'악력 2차 오른쪽',unit:'kg', step:'0.1'  },
+  { key:'grip2l',  label:'악력 2차 왼쪽',  unit:'kg', step:'0.1'  },
+  { key:'run50',   label:'50m 달리기',      unit:'초', step:'0.01' },
+  { key:'height',  label:'신장',            unit:'cm', step:'0.1'  },
+  { key:'weight',  label:'체중',            unit:'kg', step:'0.1'  },
+];
+
+function goToConfirm() {
+  document.getElementById('msg-input').classList.remove('show');
+  const v = getValues();
+  const filled = Object.values(v).filter(x=>x!=='').length;
+  if (filled===0) { showMsg('msg-input','error','최소 1개 이상 측정값을 입력하세요.'); return; }
+  Object.assign(window._cur, v);
+  renderConfirmTable();
+  document.getElementById('msg-confirm').classList.remove('show');
+  showStep('step-confirm');
+}
+
+function renderConfirmTable() {
+  const v = window._cur;
+  const studentRow = `<tr>
+    <td>학생</td>
+    <td class="val-cell" colspan="2">${v.grade}학년 ${v.class}반 ${v.num}번 ${v.name}</td>
+  </tr>`;
+
+  const fieldRows = CONFIRM_FIELDS.map(f => {
+    const val = v[f.key];
+    const dispVal = val ? `<span class="val-text">${val}${f.unit}</span>` : `<span class="miss val-text">미입력</span>`;
+    return `<tr data-key="${f.key}">
+      <td>${f.label}</td>
+      <td class="val-cell">
+        ${dispVal}
+        <div class="inline-edit-wrap" id="edit-wrap-${f.key}">
+          <input type="number" id="edit-inp-${f.key}" value="${val||''}" step="${f.step}" ${f.min!==undefined?'min="'+f.min+'"':''} placeholder="입력">
+          <button class="btn-save-inline" onclick="saveInline('${f.key}','${f.unit}')">확인</button>
+        </div>
+      </td>
+      <td class="edit-cell">
+        <button class="btn-edit" onclick="toggleEdit('${f.key}')" id="edit-btn-${f.key}" title="수정">✏️</button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('confirm-table').innerHTML = studentRow + fieldRows;
+}
+
+function toggleEdit(key) {
+  const wrap = document.getElementById('edit-wrap-'+key);
+  const isOpen = wrap.classList.contains('show');
+  // 다른 열린 편집창 모두 닫기
+  document.querySelectorAll('.inline-edit-wrap.show').forEach(el => {
+    el.classList.remove('show');
+  });
+  if (!isOpen) {
+    wrap.classList.add('show');
+    document.getElementById('edit-inp-'+key).focus();
+    document.getElementById('edit-inp-'+key).select();
+  }
+  // 엔터키로 저장
+  const inp = document.getElementById('edit-inp-'+key);
+  inp.onkeydown = e => { if(e.key==='Enter') saveInline(key, CONFIRM_FIELDS.find(f=>f.key===key).unit); };
+}
+
+function saveInline(key, unit) {
+  const inp = document.getElementById('edit-inp-'+key);
+  const newVal = inp.value.trim();
+  window._cur[key] = newVal;
+
+  // 해당 행의 표시값 업데이트
+  const row = document.querySelector(`tr[data-key="${key}"]`);
+  const valText = row.querySelector('.val-text');
+  if (newVal) {
+    valText.className = 'val-text';
+    valText.textContent = newVal + unit;
+  } else {
+    valText.className = 'miss val-text';
+    valText.textContent = '미입력';
+  }
+  // 편집창 닫기
+  document.getElementById('edit-wrap-'+key).classList.remove('show');
+}
+
+function getValues() {
+  return {
+    shuttle: document.getElementById('m-shuttle').value,
+    flex1:   document.getElementById('m-flex1').value,
+    flex2:   document.getElementById('m-flex2').value,
+    grip1r:  document.getElementById('m-grip-1r').value,
+    grip1l:  document.getElementById('m-grip-1l').value,
+    grip2r:  document.getElementById('m-grip-2r').value,
+    grip2l:  document.getElementById('m-grip-2l').value,
+    run50:   document.getElementById('m-run50').value,
+    height:  document.getElementById('m-height').value,
+    weight:  document.getElementById('m-weight').value,
+  };
+}
+
+// ───────────── NEIS 공식 평가기준표 (고1·고2·고3 남녀) ─────────────
+// 구조: { 종목: { 학년: { 성별: [[점수, 시작, 종료], ...] } } }
+// 각 행은 NEIS 기준표의 점수(0~20점)별 기록 시작~종료 범위
+const PAPS_STD = {"shuttle":{"1":{"M":[[20,80.0,150.0],[19,78.0,79.0],[18,75.0,77.0],[17,73.0,74.0],[16,70.0,72.0],[15,67.0,69.0],[14,63.0,66.0],[13,60.0,62.0],[12,56.0,59.0],[11,53.0,55.0],[10,49.0,52.0],[9,46.0,48.0],[8,42.0,45.0],[7,38.0,41.0],[6,34.0,37.0],[5,30.0,33.0],[4,26.0,29.0],[3,23.0,25.0],[2,20.0,22.0],[1,17.0,19.0],[0,0.0,16.0]],"F":[[20,80.0,150.0],[19,73.0,79.0],[18,66.0,72.0],[17,58.0,65.0],[16,50.0,57.0],[15,47.0,49.0],[14,44.0,46.0],[13,40.0,43.0],[12,37.0,39.0],[11,34.0,36.0],[10,31.0,33.0],[9,28.0,30.0],[8,25.0,27.0],[7,23.0,24.0],[6,21.0,22.0],[5,19.0,20.0],[4,17.0,18.0],[3,16.0,16.0],[2,15.0,15.0],[1,14.0,14.0],[0,0.0,13.0]]},"2":{"M":[[20,81.0,150.0],[19,79.0,80.0],[18,77.0,78.0],[17,74.0,76.0],[16,72.0,73.0],[15,69.0,71.0],[14,65.0,68.0],[13,62.0,64.0],[12,58.0,61.0],[11,55.0,57.0],[10,51.0,54.0],[9,48.0,50.0],[8,44.0,47.0],[7,40.0,43.0],[6,36.0,39.0],[5,32.0,35.0],[4,28.0,31.0],[3,24.0,27.0],[2,21.0,23.0],[1,17.0,20.0],[0,0.0,16.0]],"F":[[20,81.0,150.0],[19,75.0,80.0],[18,69.0,74.0],[17,62.0,68.0],[16,55.0,61.0],[15,52.0,54.0],[14,48.0,51.0],[13,45.0,47.0],[12,41.0,44.0],[11,38.0,40.0],[10,34.0,37.0],[9,31.0,33.0],[8,27.0,30.0],[7,25.0,26.0],[6,23.0,24.0],[5,20.0,22.0],[4,18.0,19.0],[3,17.0,17.0],[2,16.0,16.0],[1,15.0,15.0],[0,0.0,14.0]]},"3":{"M":[[20,82.0,150.0],[19,80.0,81.0],[18,78.0,79.0],[17,76.0,77.0],[16,74.0,75.0],[15,71.0,73.0],[14,67.0,70.0],[13,64.0,66.0],[12,60.0,63.0],[11,57.0,59.0],[10,53.0,56.0],[9,50.0,52.0],[8,46.0,49.0],[7,42.0,45.0],[6,38.0,41.0],[5,34.0,37.0],[4,30.0,33.0],[3,26.0,29.0],[2,23.0,25.0],[1,19.0,22.0],[0,0.0,18.0]],"F":[[20,82.0,150.0],[19,76.0,81.0],[18,69.0,75.0],[17,62.0,68.0],[16,55.0,61.0],[15,52.0,54.0],[14,48.0,51.0],[13,45.0,47.0],[12,41.0,44.0],[11,38.0,40.0],[10,34.0,37.0],[9,31.0,33.0],[8,27.0,30.0],[7,25.0,26.0],[6,23.0,24.0],[5,20.0,22.0],[4,18.0,19.0],[3,17.0,17.0],[2,16.0,16.0],[1,15.0,15.0],[0,0.0,14.0]]}},"flex":{"1":{"M":[[20,28.0,50.0],[19,24.3,27.9],[18,20.5,24.2],[17,16.8,20.4],[16,13.0,16.7],[15,12.0,12.9],[14,11.0,11.9],[13,10.0,10.9],[12,9.0,9.9],[11,7.8,8.9],[10,6.5,7.7],[9,5.3,6.4],[8,4.0,5.2],[7,2.5,3.9],[6,1.0,2.4],[5,-0.5,0.9],[4,-2.0,-0.6],[3,-2.3,-2.1],[2,-2.7,-2.4],[1,-3.0,-2.8],[0,-40.0,-3.1]],"F":[[20,28.0,50.0],[19,25.0,27.9],[18,22.0,24.9],[17,19.0,21.9],[16,16.0,18.9],[15,14.8,15.9],[14,13.5,14.7],[13,12.3,13.4],[12,11.0,12.2],[11,10.3,10.9],[10,9.5,10.2],[9,8.8,9.4],[8,8.0,8.7],[7,6.5,7.9],[6,5.0,6.4],[5,3.5,4.9],[4,2.0,3.4],[3,1.3,1.9],[2,0.7,1.2],[1,0.0,0.6],[0,-40.0,-0.1]]},"2":{"M":[[20,28.0,50.0],[19,25.0,27.9],[18,22.0,24.9],[17,19.0,21.9],[16,16.0,18.9],[15,14.8,15.9],[14,13.5,14.7],[13,12.3,13.4],[12,11.0,12.2],[11,9.5,10.9],[10,8.0,9.4],[9,6.5,7.9],[8,5.0,6.4],[7,3.8,4.9],[6,2.6,3.7],[5,1.3,2.5],[4,0.1,1.2],[3,-0.9,0.0],[2,-2.0,-1.0],[1,-3.0,-2.1],[0,-40.0,-3.1]],"F":[[20,28.0,50.0],[19,25.3,27.9],[18,22.5,25.2],[17,19.8,22.4],[16,17.0,19.7],[15,15.8,16.9],[14,14.5,15.7],[13,13.3,14.4],[12,12.0,13.2],[11,11.3,11.9],[10,10.5,11.2],[9,9.8,10.4],[8,9.0,9.7],[7,8.0,8.9],[6,7.0,7.9],[5,6.0,6.9],[4,5.0,5.9],[3,3.3,4.9],[2,1.7,3.2],[1,0.0,1.6],[0,-40.0,-0.1]]},"3":{"M":[[20,28.0,50.0],[19,25.0,27.9],[18,22.0,24.9],[17,19.0,21.9],[16,16.0,18.9],[15,14.8,15.9],[14,13.5,14.7],[13,12.3,13.4],[12,11.0,12.2],[11,9.8,10.9],[10,8.5,9.7],[9,7.3,8.4],[8,6.0,7.2],[7,4.5,5.9],[6,3.1,4.4],[5,1.6,3.0],[4,0.1,1.5],[3,-0.9,0.0],[2,-2.0,-1.0],[1,-3.0,-2.1],[0,-40.0,-3.1]],"F":[[20,28.0,50.0],[19,25.3,27.9],[18,22.5,25.2],[17,19.8,22.4],[16,17.0,19.7],[15,15.8,16.9],[14,14.5,15.7],[13,13.3,14.4],[12,12.0,13.2],[11,11.3,11.9],[10,10.5,11.2],[9,9.8,10.4],[8,9.0,9.7],[7,8.0,8.9],[6,7.0,7.9],[5,6.0,6.9],[4,5.0,5.9],[3,3.3,4.9],[2,1.7,3.2],[1,0.0,1.6],[0,-40.0,-0.1]]}},"grip":{"1":{"M":[[20,62.5,200.0],[19,62.1,62.4],[18,61.8,62.0],[17,61.4,61.7],[16,61.0,61.3],[15,56.4,60.9],[14,51.8,56.3],[13,47.1,51.7],[12,42.5,47.0],[11,40.8,42.4],[10,39.0,40.7],[9,37.3,38.9],[8,35.5,37.2],[7,33.9,35.4],[6,32.3,33.8],[5,30.6,32.2],[4,29.0,30.5],[3,27.9,28.9],[2,26.7,27.8],[1,25.6,26.6],[0,0.0,25.5]],"F":[[20,38.0,200.0],[19,37.5,37.9],[18,37.0,37.4],[17,36.5,36.9],[16,36.0,36.4],[15,34.3,35.9],[14,32.5,34.2],[13,30.8,32.4],[12,29.0,30.7],[11,27.5,28.9],[10,26.0,27.4],[9,24.5,25.9],[8,23.0,24.4],[7,21.4,22.9],[6,19.8,21.3],[5,18.1,19.7],[4,16.5,18.0],[3,16.4,16.4],[2,16.2,16.3],[1,16.1,16.1],[0,0.0,16.0]]},"2":{"M":[[20,65.0,200.0],[19,64.0,64.9],[18,63.0,63.9],[17,62.0,62.9],[16,61.0,61.9],[15,57.3,60.9],[14,53.5,57.2],[13,49.8,53.4],[12,46.0,49.7],[11,44.3,45.9],[10,42.5,44.2],[9,40.8,42.4],[8,39.0,40.7],[7,37.0,38.9],[6,35.0,36.9],[5,33.0,34.9],[4,31.0,32.9],[3,30.2,30.9],[2,29.4,30.1],[1,28.6,29.3],[0,0.0,28.5]],"F":[[20,38.2,200.0],[19,38.0,38.1],[18,37.9,37.9],[17,37.7,37.8],[16,37.5,37.6],[15,35.5,37.4],[14,33.5,35.4],[13,31.5,33.4],[12,29.5,31.4],[11,28.4,29.4],[10,27.3,28.3],[9,26.1,27.2],[8,25.0,26.0],[7,23.3,24.9],[6,21.5,23.2],[5,19.8,21.4],[4,18.0,19.7],[3,17.9,17.9],[2,17.8,17.8],[1,17.7,17.7],[0,0.0,17.6]]},"3":{"M":[[20,68.4,200.0],[19,67.2,68.3],[18,66.0,67.1],[17,64.7,65.9],[16,63.5,64.6],[15,59.1,63.4],[14,54.8,59.0],[13,50.4,54.7],[12,46.0,50.3],[11,44.3,45.9],[10,42.5,44.2],[9,40.8,42.4],[8,39.0,40.7],[7,37.0,38.9],[6,35.0,36.9],[5,33.0,34.9],[4,31.0,32.9],[3,30.9,30.9],[2,30.7,30.8],[1,30.6,30.6],[0,0.0,30.5]],"F":[[20,38.2,200.0],[19,38.0,38.1],[18,37.9,37.9],[17,37.7,37.8],[16,37.5,37.6],[15,35.5,37.4],[14,33.5,35.4],[13,31.5,33.4],[12,29.5,31.4],[11,28.4,29.4],[10,27.3,28.3],[9,26.1,27.2],[8,25.0,26.0],[7,23.3,24.9],[6,21.5,23.2],[5,19.8,21.4],[4,18.0,19.7],[3,17.9,17.9],[2,17.8,17.8],[1,17.7,17.7],[0,0.0,17.6]]}},"run50":{"1":{"M":[[20,5.0,6.8],[19,6.81,6.85],[18,6.86,6.9],[17,6.91,6.95],[16,6.96,7.0],[15,7.01,7.15],[14,7.16,7.3],[13,7.31,7.45],[12,7.46,7.6],[11,7.61,7.73],[10,7.74,7.85],[9,7.86,7.98],[8,7.99,8.1],[7,8.11,8.58],[6,8.59,9.05],[5,9.06,9.53],[4,9.54,10.0],[3,10.01,10.24],[2,10.25,10.49],[1,10.5,10.73],[0,10.74,30.0]],"F":[[20,5.0,8.6],[19,8.61,8.65],[18,8.66,8.7],[17,8.71,8.75],[16,8.76,8.8],[15,8.81,9.05],[14,9.06,9.3],[13,9.31,9.55],[12,9.56,9.8],[11,9.81,9.98],[10,9.99,10.15],[9,10.16,10.33],[8,10.34,10.5],[7,10.51,10.93],[6,10.94,11.35],[5,11.36,11.78],[4,11.79,12.2],[3,12.21,12.63],[2,12.64,13.07],[1,13.08,13.5],[0,13.51,30.0]]},"2":{"M":[[20,5.0,6.5],[19,6.51,6.55],[18,6.56,6.6],[17,6.61,6.65],[16,6.66,6.7],[15,6.71,6.9],[14,6.91,7.1],[13,7.11,7.3],[12,7.31,7.5],[11,7.51,7.6],[10,7.61,7.7],[9,7.71,7.8],[8,7.81,7.9],[7,7.91,8.3],[6,8.31,8.7],[5,8.71,9.1],[4,9.11,9.5],[3,9.51,9.57],[2,9.58,9.63],[1,9.64,9.7],[0,9.71,30.0]],"F":[[20,5.0,8.6],[19,8.61,8.65],[18,8.66,8.7],[17,8.71,8.75],[16,8.76,8.8],[15,8.81,8.98],[14,8.99,9.15],[13,9.16,9.33],[12,9.34,9.5],[11,9.51,9.75],[10,9.76,10.0],[9,10.01,10.25],[8,10.26,10.5],[7,10.51,10.93],[6,10.94,11.35],[5,11.36,11.78],[4,11.79,12.2],[3,12.21,12.63],[2,12.64,13.07],[1,13.08,13.5],[0,13.51,30.0]]},"3":{"M":[[20,5.0,6.4],[19,6.41,6.48],[18,6.49,6.55],[17,6.56,6.63],[16,6.64,6.7],[15,6.71,6.9],[14,6.91,7.1],[13,7.11,7.3],[12,7.31,7.5],[11,7.51,7.6],[10,7.61,7.7],[9,7.71,7.8],[8,7.81,7.9],[7,7.91,8.1],[6,8.11,8.3],[5,8.31,8.5],[4,8.51,8.7],[3,8.71,9.0],[2,9.01,9.3],[1,9.31,9.6],[0,9.61,30.0]],"F":[[20,5.0,8.6],[19,8.61,8.65],[18,8.66,8.7],[17,8.71,8.75],[16,8.76,8.8],[15,8.81,8.98],[14,8.99,9.15],[13,9.16,9.33],[12,9.34,9.5],[11,9.51,9.75],[10,9.76,10.0],[9,10.01,10.25],[8,10.26,10.5],[7,10.51,10.93],[6,10.94,11.35],[5,11.36,11.78],[4,11.79,12.2],[3,12.21,12.63],[2,12.64,13.07],[1,13.08,13.5],[0,13.51,30.0]]}}};
+
+// ─── NEIS 점수표로 항목 점수 직접 산출 (시작 ≤ 값 ≤ 종료) ───
+// 반환: { score: 0~20, grade: 1~5 } 또는 null
+function calcItemScore(value, item, grade, sex) {
+  if (value === '' || value === null || value === undefined || isNaN(+value)) return null;
+  if (!PAPS_STD[item] || !PAPS_STD[item][grade] || !PAPS_STD[item][grade][sex]) return null;
+  const v = +value;
+  const table = PAPS_STD[item][grade][sex];
+  // 각 행 [점수, 시작, 종료] — 시작/종료 중 작은 값~큰 값 사이면 해당 점수
+  for (const [score, a, b] of table) {
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    if (v >= lo && v <= hi) {
+      return { score, grade: scoreToGrade(score) };
+    }
+  }
+  // 범위를 벗어나면 표의 최고점(맨 위) 또는 최저점(맨 아래)로 처리
+  const top = table[0], bottom = table[table.length-1];
+  const topLo = Math.min(top[1], top[2]), topHi = Math.max(top[1], top[2]);
+  // 값이 최고점 구간보다 더 좋은 쪽인지 판단
+  // 표는 점수 내림차순(20→0). 첫 행이 20점(최고).
+  // 측정값이 표 전체 범위를 벗어나면 가장 가까운 끝 점수 부여
+  if (v > Math.max(...table.flatMap(r=>[r[1],r[2]]))) {
+    return { score: top[0], grade: scoreToGrade(top[0]) };
+  }
+  return { score: bottom[0], grade: scoreToGrade(bottom[0]) };
+}
+
+// 점수(0~20) → 등급(1~5)  [NEIS 기준: 16~20=1, 12~15=2, 8~11=3, 4~7=4, 0~3=5]
+function scoreToGrade(score) {
+  if (score >= 16) return 1;
+  if (score >= 12) return 2;
+  if (score >= 8)  return 3;
+  if (score >= 4)  return 4;
+  return 5;
+}
+
+// ─── 성별 판별 (이름으로 불가 → 기본 미지정, 학년+반 기준 처리 안 함) ───
+// 학생이 성별을 선택하지 않으므로 별도 선택 없이 계산만 표시
+// → 성별 입력 추가 (step-select에서)
+
+// ─── 저장 및 결과 표시 ───────────────────────────────
+function submitData() {
+  const entry = { ...window._cur, savedAt: new Date().toISOString() };
+  const idx = submissions.findIndex(s=>s.grade===entry.grade&&s.class===entry.class&&s.num===entry.num);
+  if (idx>=0) submissions[idx]=entry; else submissions.push(entry);
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(submissions)); } catch(e) {}
+
+  // 구글시트로 전송 (no-cors: 응답은 못 받지만 전송은 됨)
+  showMsg('msg-confirm','success',`${entry.name} 학생 데이터 전송 중... ⏳`);
+  fetch(GAS_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(entry)
+  }).then(() => {
+    showMsg('msg-confirm','success',`${entry.name} 학생 데이터가 저장되었습니다! 🎉`);
+  }).catch(() => {
+    showMsg('msg-confirm','success',`${entry.name} 데이터 저장됨 (전송 확인 불가) ⚠️`);
+  });
+
+  showResultCard(entry);
+}
+
+function showResultCard(entry) {
+  const g = entry.grade; // '1' or '3'
+  const sex = entry.sex || 'M'; // 기본 남자 (성별 선택 추가 예정)
+  const gradeLabel = ['','1등급','2등급','3등급','4등급','5등급'];
+  const gradeClass = ['','g1','g2','g3','g4','g5'];
+  const gradeName  = ['','🥇 1등급 (아주높음)','🥈 2등급 (높음)','🥉 3등급 (보통)','4등급 (낮음)','5등급 (아주낮음)'];
+  const badgeClass = ['','badge-1','badge-2','badge-3','badge-4','badge-5'];
+
+  // 왕복오래달리기
+  const shuttleRes = calcItemScore(entry.shuttle, 'shuttle', g, sex);
+  const shuttleScore = shuttleRes ? shuttleRes.score : null;
+  const shuttleGrade = shuttleRes ? shuttleRes.grade : null;
+
+  // 앉아윗몸굽히기 (1차·2차 중 최대값)
+  const flexVal = Math.max(
+    entry.flex1 !== '' && entry.flex1 !== undefined ? +entry.flex1 : -999,
+    entry.flex2 !== '' && entry.flex2 !== undefined ? +entry.flex2 : -999
+  );
+  const flexValFinal = flexVal === -999 ? null : flexVal;
+  const flexRes = flexValFinal !== null ? calcItemScore(flexValFinal, 'flex', g, sex) : null;
+  const flexScore = flexRes ? flexRes.score : null;
+  const flexGrade = flexRes ? flexRes.grade : null;
+
+  // 악력 (1차·2차 좌우 4개 중 최대값)
+  const gripVals = [entry.grip1r, entry.grip1l, entry.grip2r, entry.grip2l]
+    .filter(v => v !== '' && v !== undefined && v !== null)
+    .map(v => +v);
+  const gripVal = gripVals.length > 0 ? Math.max(...gripVals) : null;
+  const gripRes = gripVal !== null ? calcItemScore(gripVal, 'grip', g, sex) : null;
+  const gripScore = gripRes ? gripRes.score : null;
+  const gripGrade = gripRes ? gripRes.grade : null;
+
+  // 점수 합산 (입력된 항목만, 3항목 → 100점 환산)
+  const scores = [shuttleScore, flexScore, gripScore].filter(s => s !== null);
+  const totalRaw = scores.reduce((a,b)=>a+b, 0);
+  const inputCount = scores.length;
+  const totalScaled = inputCount > 0 ? Math.round(totalRaw / (inputCount * 20) * 100) : null;
+
+  // 최종 등급 (NEIS 신체의 능력 등급 판정표)
+  let finalGrade = null;
+  if (totalScaled !== null) {
+    if (totalScaled >= 80) finalGrade = 1;
+    else if (totalScaled >= 60) finalGrade = 2;
+    else if (totalScaled >= 40) finalGrade = 3;
+    else if (totalScaled >= 20) finalGrade = 4;
+    else finalGrade = 5;
+  }
+
+  const fmt = (v) => v !== null ? v : '-';
+  const scoreTag = (s, g2) => s !== null
+    ? `<span class="${gradeClass[g2]}">${s}점 (${gradeLabel[g2]})</span>`
+    : `<span style="color:var(--gray-300)">미입력</span>`;
+
+  const html = `
+    <div class="result-final">
+      <div class="result-badge ${finalGrade ? badgeClass[finalGrade] : 'badge-5'}">
+        ${finalGrade || '-'}
+      </div>
+      <div class="result-grade-label">신체의 능력 등급</div>
+      <div class="result-score-total">${gradeName[finalGrade] || '측정값 부족'}</div>
+      <div style="font-size:13px;color:var(--gray-500);margin-top:4px">환산 점수 ${totalScaled !== null ? totalScaled+'점' : '-'} / 100점</div>
+    </div>
+    <div class="result-items">
+      <div class="result-item">
+        <div class="result-item-label">🏃 왕복오래달리기</div>
+        <div class="result-item-val">${entry.shuttle ? entry.shuttle+'회' : '-'}</div>
+        <div class="result-item-grade">${scoreTag(shuttleScore, shuttleGrade)}</div>
+      </div>
+      <div class="result-item">
+        <div class="result-item-label">🤸 앉아윗몸굽히기</div>
+        <div class="result-item-val">${flexValFinal !== null ? flexValFinal+'cm' : '-'}</div>
+        <div class="result-item-grade">${scoreTag(flexScore, flexGrade)}</div>
+      </div>
+      <div class="result-item" style="grid-column:1/-1">
+        <div class="result-item-label">💪 악력 (최대값)</div>
+        <div class="result-item-val">${gripVal !== null ? gripVal+'kg' : '-'}</div>
+        <div class="result-item-grade">${scoreTag(gripScore, gripGrade)}</div>
+      </div>
+    </div>
+    <div class="result-note">
+      ※ 성별: ${sex==='M'?'남자':'여자'} / ${g}학년 NEIS 기준 적용<br>
+      ※ 악력은 1·2차 좌우 4회 중 최대값, 굽히기는 1·2차 중 최대값 적용<br>
+      ※ 입력 항목 점수 합산 후 100점 환산 → 신체의 능력 등급 판정<br>
+      ※ 1등급 80~100 · 2등급 60~79 · 3등급 40~59 · 4등급 20~39 · 5등급 0~19
+    </div>`;
+
+  document.getElementById('result-body').innerHTML = html;
+  document.getElementById('result-card').style.display = 'block';
+  document.getElementById('result-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function showMsg(id, type, text) {
+  const el = document.getElementById(id);
+  el.className = 'msg '+type+' show';
+  el.innerHTML = (type==='error'?'⚠️ ':'✅ ') + text;
+}
+
+// ───────────── 관리자 ─────────────
+function checkPw() {
+  const pw = document.getElementById('pw-input').value;
+  if (pw===ADMIN_PW) {
+    document.getElementById('admin-locked').style.display='none';
+    document.getElementById('admin-unlocked').style.display='block';
+    fetchFromSheet();
+  } else {
+    document.getElementById('pw-msg').classList.add('show');
+  }
+}
+
+// 구글시트에서 전체 데이터 불러오기
+function fetchFromSheet() {
+  const tbody = document.getElementById('tbl-body');
+  const empty = document.getElementById('tbl-empty');
+  empty.style.display = 'none';
+  tbody.innerHTML = '<tr><td colspan="14" style="padding:20px;color:var(--gray-500)">⏳ 구글시트에서 데이터 불러오는 중...</td></tr>';
+
+  fetch(GAS_URL, { method: 'GET' })
+    .then(r => r.json())
+    .then(res => {
+      if (res.ok && Array.isArray(res.data)) {
+        // 시트 데이터를 submissions에 병합 (시트가 기준)
+        submissions = res.data.map(s => ({
+          grade: String(s.grade), class: String(s.class), num: +s.num,
+          name: s.name, sex: s.sex,
+          shuttle: s.shuttle, flex1: s.flex1, flex2: s.flex2,
+          grip1r: s.grip1r, grip1l: s.grip1l, grip2r: s.grip2r, grip2l: s.grip2l,
+          run50: s.run50, height: s.height, weight: s.weight
+        }));
+      } else {
+        submissions = [];
+      }
+      updateFilterClass();
+      renderTable();
+    })
+    .catch(() => {
+      // 실패 시 로컬 데이터로 폴백
+      loadData();
+      updateFilterClass();
+      renderTable();
+      tbody.insertAdjacentHTML('afterbegin', '<tr><td colspan="14" style="padding:10px;color:var(--red)">⚠️ 시트 연결 실패 — 이 기기 로컬 데이터만 표시</td></tr>');
+    });
+}
+
+function updateFilterClass() {
+  const g = document.getElementById('filter-grade').value;
+  const fc = document.getElementById('filter-class');
+  fc.innerHTML = '<option value="">전체 반</option>';
+  let data = g ? submissions.filter(s=>s.grade===g) : submissions;
+  const cls = [...new Set(data.map(s=>+s.class))].sort((a,b)=>a-b);
+  cls.forEach(c=>{ const o=document.createElement('option'); o.value=c; o.textContent=c+'반'; fc.appendChild(o); });
+}
+
+function getFiltered() {
+  const g = document.getElementById('filter-grade').value;
+  const c = document.getElementById('filter-class').value;
+  let data = [...submissions];
+  if (g) data = data.filter(s=>s.grade===g);
+  if (c) data = data.filter(s=>+s.class===+c);
+  return data.sort((a,b)=>+a.grade-+b.grade||+a.class-+b.class||+a.num-+b.num);
+}
+
+function renderTable() {
+  const data = getFiltered();
+  const tbody = document.getElementById('tbl-body');
+  const empty = document.getElementById('tbl-empty');
+  const cls = new Set(submissions.map(s=>s.grade+'-'+s.class));
+  document.getElementById('stat-total').textContent = submissions.length;
+  document.getElementById('stat-classes').textContent = cls.size;
+  if (!data.length) { tbody.innerHTML=''; empty.style.display='block'; return; }
+  empty.style.display='none';
+  tbody.innerHTML = data.map(s=>`<tr>
+    <td>${s.grade}</td><td>${s.class}</td><td>${s.num}</td><td>${s.name}</td>
+    <td>${s.shuttle||'-'}</td><td>${s.flex1||'-'}</td><td>${s.flex2||'-'}</td>
+    <td>${s.grip1r||'-'}</td><td>${s.grip1l||'-'}</td><td>${s.grip2r||'-'}</td><td>${s.grip2l||'-'}</td>
+    <td>${s.run50||'-'}</td><td>${s.height||'-'}</td><td>${s.weight||'-'}</td>
+  </tr>`).join('');
+}
+
+// ───────────── 엑셀 다운로드 ─────────────
+function downloadExcel() {
+  const data = getFiltered();
+  if (!data.length) { alert('다운로드할 데이터가 없습니다.'); return; }
+  const wb = XLSX.utils.book_new();
+  const COLS = ['학년도','과정명','계열명','학년','학과명','반명','반코드','번호','학생성명',
+    '왕복오래달리기(회)','앉아윗몸 앞으로 굽히기(cm) 1차','앉아윗몸 앞으로 굽히기(cm) 2차',
+    '악력(kg) 1차 오른쪽','악력(kg) 1차 왼쪽','악력(kg) 2차 오른쪽','악력(kg) 2차 왼쪽',
+    '50m 달리기(초)','신장(cm)','체중(kg)'];
+  const toRow = s => [2026,'주간','일반계',+s.grade,'일반학과',+s.class,String(s.class).padStart(2,'0'),s.num,s.name,
+    s.shuttle?+s.shuttle:'', s.flex1?+s.flex1:'', s.flex2?+s.flex2:'',
+    s.grip1r?+s.grip1r:'', s.grip1l?+s.grip1l:'', s.grip2r?+s.grip2r:'', s.grip2l?+s.grip2l:'',
+    s.run50?+s.run50:'', s.height?+s.height:'', s.weight?+s.weight:''];
+  const W = [8,6,6,5,8,5,7,5,10,14,18,18,14,14,14,14,12,9,9].map(w=>({wch:w}));
+
+  // 반별 시트
+  const grades = [...new Set(data.map(s=>s.grade))].sort();
+  grades.forEach(g=>{
+    const cls = [...new Set(data.filter(s=>s.grade===g).map(s=>s.class))].sort((a,b)=>+a-+b);
+    cls.forEach(c=>{
+      const rows = data.filter(s=>s.grade===g&&s.class===c);
+      const ws = XLSX.utils.aoa_to_sheet([COLS, ...rows.map(toRow)]);
+      ws['!cols'] = W;
+      XLSX.utils.book_append_sheet(wb, ws, `${g}학년_${c}반`);
+    });
+  });
+  // 전체 시트
+  const wsAll = XLSX.utils.aoa_to_sheet([COLS, ...data.map(toRow)]);
+  wsAll['!cols'] = W;
+  XLSX.utils.book_append_sheet(wb, wsAll, '전체');
+
+  const date = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, `포산고_PAPS_${date}.xlsx`);
+}
+
+// ───────────── 초기화 ─────────────
+function clearData() {
+  if (!confirm('정말 모든 데이터를 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.')) return;
+  submissions = [];
+  localStorage.removeItem(STORE_KEY);
+  renderTable();
+  alert('데이터가 초기화되었습니다.');
+}
+</script>
+</body>
+</html>
