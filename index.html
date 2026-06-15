@@ -228,6 +228,34 @@
     font-size: 15px; color: var(--gray-900); min-height: 44px;
   }
   .name-display.filled { background: var(--blue-light); border-color: var(--blue); color: var(--blue); font-weight: 700; }
+  /* ── 등급 결과 카드 ── */
+  .result-final {
+    text-align: center; padding: 18px 0 10px;
+    border-bottom: 1px solid var(--gray-100); margin-bottom: 14px;
+  }
+  .result-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 72px; height: 72px; border-radius: 50%;
+    font-size: 28px; font-weight: 900; margin-bottom: 8px;
+    border: 4px solid;
+  }
+  .badge-1 { background:#fff8e1; color:#f57f17; border-color:#f57f17; }
+  .badge-2 { background:#e8f5e9; color:#2e7d32; border-color:#2e7d32; }
+  .badge-3 { background:#e3f2fd; color:#1565c0; border-color:#1565c0; }
+  .badge-4 { background:#fce4ec; color:#880e4f; border-color:#880e4f; }
+  .badge-5 { background:#f5f5f5; color:#616161; border-color:#616161; }
+  .result-grade-label { font-size: 13px; color: var(--gray-500); }
+  .result-score-total { font-size: 22px; font-weight: 700; color: var(--gray-900); margin-top: 4px; }
+  .result-items { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .result-item {
+    background: var(--gray-100); border-radius: var(--radius-sm);
+    padding: 10px; text-align: center;
+  }
+  .result-item-label { font-size: 11px; color: var(--gray-500); margin-bottom: 4px; }
+  .result-item-val { font-size: 15px; font-weight: 700; color: var(--gray-900); }
+  .result-item-grade { font-size: 11px; margin-top: 2px; }
+  .g1{color:#f57f17} .g2{color:#2e7d32} .g3{color:#1565c0} .g4{color:#880e4f} .g5{color:#616161}
+  .result-note { font-size: 11px; color: var(--gray-500); margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--gray-100); line-height: 1.6; }
   /* ── 반응형 ── */
   @media (max-width: 360px) {
     .grid3 { grid-template-columns: 1fr 1fr; }
@@ -279,6 +307,17 @@
       <div class="field">
         <label>이름 확인</label>
         <div class="name-display" id="name-display">학년 · 반 · 번호를 선택하세요</div>
+      </div>
+      <div class="field" style="margin-top:10px">
+        <label>성별</label>
+        <div style="display:flex;gap:8px">
+          <label style="flex:1;display:flex;align-items:center;gap:6px;padding:10px 12px;border:1.5px solid var(--gray-300);border-radius:var(--radius-sm);cursor:pointer;font-size:14px;color:var(--gray-900);font-weight:400" id="sex-m-label">
+            <input type="radio" name="sex" value="M" id="sex-m" onchange="updateSexStyle()" checked style="width:auto"> 남자
+          </label>
+          <label style="flex:1;display:flex;align-items:center;gap:6px;padding:10px 12px;border:1.5px solid var(--gray-300);border-radius:var(--radius-sm);cursor:pointer;font-size:14px;color:var(--gray-900);font-weight:400" id="sex-f-label">
+            <input type="radio" name="sex" value="F" id="sex-f" onchange="updateSexStyle()" style="width:auto"> 여자
+          </label>
+        </div>
       </div>
     </div>
     <button class="btn-primary" onclick="goToInput()">측정값 입력하기 →</button>
@@ -381,6 +420,13 @@
 
     <button class="btn-primary" onclick="submitData()">💾 저장 완료</button>
     <div id="msg-confirm" class="msg success">✅ <span></span></div>
+
+    <div id="result-card" style="display:none;margin-top:16px">
+      <div class="card">
+        <div class="card-title"><span class="icon">🏅</span> 나의 체력 등급 결과</div>
+        <div id="result-body"></div>
+      </div>
+    </div>
   </div>
 
 </div><!-- /panel-student -->
@@ -513,17 +559,27 @@ function setNameDisplay(name, filled) {
   el.className = 'name-display' + (filled ? ' filled' : '');
 }
 
+function updateSexStyle() {
+  const m = document.getElementById('sex-m').checked;
+  document.getElementById('sex-m-label').style.borderColor = m ? 'var(--blue)' : 'var(--gray-300)';
+  document.getElementById('sex-m-label').style.background  = m ? 'var(--blue-light)' : '';
+  document.getElementById('sex-f-label').style.borderColor = !m ? 'var(--blue)' : 'var(--gray-300)';
+  document.getElementById('sex-f-label').style.background  = !m ? 'var(--blue-light)' : '';
+}
+updateSexStyle();
+
 // ───────────── 스텝1→2 ─────────────
 function goToInput() {
   const g = document.getElementById('sel-grade').value;
   const c = document.getElementById('sel-class').value;
   const n = +document.getElementById('sel-num').value;
   const name = document.getElementById('name-display').textContent;
+  const sex = document.querySelector('input[name=sex]:checked').value;
   if (!g||!c||!n||!name||name==='학년 · 반 · 번호를 선택하세요') {
     showMsg('msg-select','error','학년·반·번호를 모두 선택하세요.'); return;
   }
   document.getElementById('msg-select').classList.remove('show');
-  window._cur = { grade:g, class:c, num:n, name };
+  window._cur = { grade:g, class:c, num:n, name, sex };
 
   // 아바타 이니셜
   const init = name.slice(-1);
@@ -644,14 +700,150 @@ function getValues() {
   };
 }
 
-// ───────────── 저장 ─────────────
+// ───────────── NEIS 공식 평가기준표 (고1·고2·고3 남녀) ─────────────
+// 구조: { 종목: { 학년: { 성별: [[점수, 시작, 종료], ...] } } }
+// 각 행은 NEIS 기준표의 점수(0~20점)별 기록 시작~종료 범위
+const PAPS_STD = {"shuttle":{"1":{"M":[[20,80.0,150.0],[19,78.0,79.0],[18,75.0,77.0],[17,73.0,74.0],[16,70.0,72.0],[15,67.0,69.0],[14,63.0,66.0],[13,60.0,62.0],[12,56.0,59.0],[11,53.0,55.0],[10,49.0,52.0],[9,46.0,48.0],[8,42.0,45.0],[7,38.0,41.0],[6,34.0,37.0],[5,30.0,33.0],[4,26.0,29.0],[3,23.0,25.0],[2,20.0,22.0],[1,17.0,19.0],[0,0.0,16.0]],"F":[[20,80.0,150.0],[19,73.0,79.0],[18,66.0,72.0],[17,58.0,65.0],[16,50.0,57.0],[15,47.0,49.0],[14,44.0,46.0],[13,40.0,43.0],[12,37.0,39.0],[11,34.0,36.0],[10,31.0,33.0],[9,28.0,30.0],[8,25.0,27.0],[7,23.0,24.0],[6,21.0,22.0],[5,19.0,20.0],[4,17.0,18.0],[3,16.0,16.0],[2,15.0,15.0],[1,14.0,14.0],[0,0.0,13.0]]},"2":{"M":[[20,81.0,150.0],[19,79.0,80.0],[18,77.0,78.0],[17,74.0,76.0],[16,72.0,73.0],[15,69.0,71.0],[14,65.0,68.0],[13,62.0,64.0],[12,58.0,61.0],[11,55.0,57.0],[10,51.0,54.0],[9,48.0,50.0],[8,44.0,47.0],[7,40.0,43.0],[6,36.0,39.0],[5,32.0,35.0],[4,28.0,31.0],[3,24.0,27.0],[2,21.0,23.0],[1,17.0,20.0],[0,0.0,16.0]],"F":[[20,81.0,150.0],[19,75.0,80.0],[18,69.0,74.0],[17,62.0,68.0],[16,55.0,61.0],[15,52.0,54.0],[14,48.0,51.0],[13,45.0,47.0],[12,41.0,44.0],[11,38.0,40.0],[10,34.0,37.0],[9,31.0,33.0],[8,27.0,30.0],[7,25.0,26.0],[6,23.0,24.0],[5,20.0,22.0],[4,18.0,19.0],[3,17.0,17.0],[2,16.0,16.0],[1,15.0,15.0],[0,0.0,14.0]]},"3":{"M":[[20,82.0,150.0],[19,80.0,81.0],[18,78.0,79.0],[17,76.0,77.0],[16,74.0,75.0],[15,71.0,73.0],[14,67.0,70.0],[13,64.0,66.0],[12,60.0,63.0],[11,57.0,59.0],[10,53.0,56.0],[9,50.0,52.0],[8,46.0,49.0],[7,42.0,45.0],[6,38.0,41.0],[5,34.0,37.0],[4,30.0,33.0],[3,26.0,29.0],[2,23.0,25.0],[1,19.0,22.0],[0,0.0,18.0]],"F":[[20,82.0,150.0],[19,76.0,81.0],[18,69.0,75.0],[17,62.0,68.0],[16,55.0,61.0],[15,52.0,54.0],[14,48.0,51.0],[13,45.0,47.0],[12,41.0,44.0],[11,38.0,40.0],[10,34.0,37.0],[9,31.0,33.0],[8,27.0,30.0],[7,25.0,26.0],[6,23.0,24.0],[5,20.0,22.0],[4,18.0,19.0],[3,17.0,17.0],[2,16.0,16.0],[1,15.0,15.0],[0,0.0,14.0]]}},"flex":{"1":{"M":[[20,28.0,50.0],[19,24.3,27.9],[18,20.5,24.2],[17,16.8,20.4],[16,13.0,16.7],[15,12.0,12.9],[14,11.0,11.9],[13,10.0,10.9],[12,9.0,9.9],[11,7.8,8.9],[10,6.5,7.7],[9,5.3,6.4],[8,4.0,5.2],[7,2.5,3.9],[6,1.0,2.4],[5,-0.5,0.9],[4,-2.0,-0.6],[3,-2.3,-2.1],[2,-2.7,-2.4],[1,-3.0,-2.8],[0,-40.0,-3.1]],"F":[[20,28.0,50.0],[19,25.0,27.9],[18,22.0,24.9],[17,19.0,21.9],[16,16.0,18.9],[15,14.8,15.9],[14,13.5,14.7],[13,12.3,13.4],[12,11.0,12.2],[11,10.3,10.9],[10,9.5,10.2],[9,8.8,9.4],[8,8.0,8.7],[7,6.5,7.9],[6,5.0,6.4],[5,3.5,4.9],[4,2.0,3.4],[3,1.3,1.9],[2,0.7,1.2],[1,0.0,0.6],[0,-40.0,-0.1]]},"2":{"M":[[20,28.0,50.0],[19,25.0,27.9],[18,22.0,24.9],[17,19.0,21.9],[16,16.0,18.9],[15,14.8,15.9],[14,13.5,14.7],[13,12.3,13.4],[12,11.0,12.2],[11,9.5,10.9],[10,8.0,9.4],[9,6.5,7.9],[8,5.0,6.4],[7,3.8,4.9],[6,2.6,3.7],[5,1.3,2.5],[4,0.1,1.2],[3,-0.9,0.0],[2,-2.0,-1.0],[1,-3.0,-2.1],[0,-40.0,-3.1]],"F":[[20,28.0,50.0],[19,25.3,27.9],[18,22.5,25.2],[17,19.8,22.4],[16,17.0,19.7],[15,15.8,16.9],[14,14.5,15.7],[13,13.3,14.4],[12,12.0,13.2],[11,11.3,11.9],[10,10.5,11.2],[9,9.8,10.4],[8,9.0,9.7],[7,8.0,8.9],[6,7.0,7.9],[5,6.0,6.9],[4,5.0,5.9],[3,3.3,4.9],[2,1.7,3.2],[1,0.0,1.6],[0,-40.0,-0.1]]},"3":{"M":[[20,28.0,50.0],[19,25.0,27.9],[18,22.0,24.9],[17,19.0,21.9],[16,16.0,18.9],[15,14.8,15.9],[14,13.5,14.7],[13,12.3,13.4],[12,11.0,12.2],[11,9.8,10.9],[10,8.5,9.7],[9,7.3,8.4],[8,6.0,7.2],[7,4.5,5.9],[6,3.1,4.4],[5,1.6,3.0],[4,0.1,1.5],[3,-0.9,0.0],[2,-2.0,-1.0],[1,-3.0,-2.1],[0,-40.0,-3.1]],"F":[[20,28.0,50.0],[19,25.3,27.9],[18,22.5,25.2],[17,19.8,22.4],[16,17.0,19.7],[15,15.8,16.9],[14,14.5,15.7],[13,13.3,14.4],[12,12.0,13.2],[11,11.3,11.9],[10,10.5,11.2],[9,9.8,10.4],[8,9.0,9.7],[7,8.0,8.9],[6,7.0,7.9],[5,6.0,6.9],[4,5.0,5.9],[3,3.3,4.9],[2,1.7,3.2],[1,0.0,1.6],[0,-40.0,-0.1]]}},"grip":{"1":{"M":[[20,62.5,200.0],[19,62.1,62.4],[18,61.8,62.0],[17,61.4,61.7],[16,61.0,61.3],[15,56.4,60.9],[14,51.8,56.3],[13,47.1,51.7],[12,42.5,47.0],[11,40.8,42.4],[10,39.0,40.7],[9,37.3,38.9],[8,35.5,37.2],[7,33.9,35.4],[6,32.3,33.8],[5,30.6,32.2],[4,29.0,30.5],[3,27.9,28.9],[2,26.7,27.8],[1,25.6,26.6],[0,0.0,25.5]],"F":[[20,38.0,200.0],[19,37.5,37.9],[18,37.0,37.4],[17,36.5,36.9],[16,36.0,36.4],[15,34.3,35.9],[14,32.5,34.2],[13,30.8,32.4],[12,29.0,30.7],[11,27.5,28.9],[10,26.0,27.4],[9,24.5,25.9],[8,23.0,24.4],[7,21.4,22.9],[6,19.8,21.3],[5,18.1,19.7],[4,16.5,18.0],[3,16.4,16.4],[2,16.2,16.3],[1,16.1,16.1],[0,0.0,16.0]]},"2":{"M":[[20,65.0,200.0],[19,64.0,64.9],[18,63.0,63.9],[17,62.0,62.9],[16,61.0,61.9],[15,57.3,60.9],[14,53.5,57.2],[13,49.8,53.4],[12,46.0,49.7],[11,44.3,45.9],[10,42.5,44.2],[9,40.8,42.4],[8,39.0,40.7],[7,37.0,38.9],[6,35.0,36.9],[5,33.0,34.9],[4,31.0,32.9],[3,30.2,30.9],[2,29.4,30.1],[1,28.6,29.3],[0,0.0,28.5]],"F":[[20,38.2,200.0],[19,38.0,38.1],[18,37.9,37.9],[17,37.7,37.8],[16,37.5,37.6],[15,35.5,37.4],[14,33.5,35.4],[13,31.5,33.4],[12,29.5,31.4],[11,28.4,29.4],[10,27.3,28.3],[9,26.1,27.2],[8,25.0,26.0],[7,23.3,24.9],[6,21.5,23.2],[5,19.8,21.4],[4,18.0,19.7],[3,17.9,17.9],[2,17.8,17.8],[1,17.7,17.7],[0,0.0,17.6]]},"3":{"M":[[20,68.4,200.0],[19,67.2,68.3],[18,66.0,67.1],[17,64.7,65.9],[16,63.5,64.6],[15,59.1,63.4],[14,54.8,59.0],[13,50.4,54.7],[12,46.0,50.3],[11,44.3,45.9],[10,42.5,44.2],[9,40.8,42.4],[8,39.0,40.7],[7,37.0,38.9],[6,35.0,36.9],[5,33.0,34.9],[4,31.0,32.9],[3,30.9,30.9],[2,30.7,30.8],[1,30.6,30.6],[0,0.0,30.5]],"F":[[20,38.2,200.0],[19,38.0,38.1],[18,37.9,37.9],[17,37.7,37.8],[16,37.5,37.6],[15,35.5,37.4],[14,33.5,35.4],[13,31.5,33.4],[12,29.5,31.4],[11,28.4,29.4],[10,27.3,28.3],[9,26.1,27.2],[8,25.0,26.0],[7,23.3,24.9],[6,21.5,23.2],[5,19.8,21.4],[4,18.0,19.7],[3,17.9,17.9],[2,17.8,17.8],[1,17.7,17.7],[0,0.0,17.6]]}},"run50":{"1":{"M":[[20,5.0,6.8],[19,6.81,6.85],[18,6.86,6.9],[17,6.91,6.95],[16,6.96,7.0],[15,7.01,7.15],[14,7.16,7.3],[13,7.31,7.45],[12,7.46,7.6],[11,7.61,7.73],[10,7.74,7.85],[9,7.86,7.98],[8,7.99,8.1],[7,8.11,8.58],[6,8.59,9.05],[5,9.06,9.53],[4,9.54,10.0],[3,10.01,10.24],[2,10.25,10.49],[1,10.5,10.73],[0,10.74,30.0]],"F":[[20,5.0,8.6],[19,8.61,8.65],[18,8.66,8.7],[17,8.71,8.75],[16,8.76,8.8],[15,8.81,9.05],[14,9.06,9.3],[13,9.31,9.55],[12,9.56,9.8],[11,9.81,9.98],[10,9.99,10.15],[9,10.16,10.33],[8,10.34,10.5],[7,10.51,10.93],[6,10.94,11.35],[5,11.36,11.78],[4,11.79,12.2],[3,12.21,12.63],[2,12.64,13.07],[1,13.08,13.5],[0,13.51,30.0]]},"2":{"M":[[20,5.0,6.5],[19,6.51,6.55],[18,6.56,6.6],[17,6.61,6.65],[16,6.66,6.7],[15,6.71,6.9],[14,6.91,7.1],[13,7.11,7.3],[12,7.31,7.5],[11,7.51,7.6],[10,7.61,7.7],[9,7.71,7.8],[8,7.81,7.9],[7,7.91,8.3],[6,8.31,8.7],[5,8.71,9.1],[4,9.11,9.5],[3,9.51,9.57],[2,9.58,9.63],[1,9.64,9.7],[0,9.71,30.0]],"F":[[20,5.0,8.6],[19,8.61,8.65],[18,8.66,8.7],[17,8.71,8.75],[16,8.76,8.8],[15,8.81,8.98],[14,8.99,9.15],[13,9.16,9.33],[12,9.34,9.5],[11,9.51,9.75],[10,9.76,10.0],[9,10.01,10.25],[8,10.26,10.5],[7,10.51,10.93],[6,10.94,11.35],[5,11.36,11.78],[4,11.79,12.2],[3,12.21,12.63],[2,12.64,13.07],[1,13.08,13.5],[0,13.51,30.0]]},"3":{"M":[[20,5.0,6.4],[19,6.41,6.48],[18,6.49,6.55],[17,6.56,6.63],[16,6.64,6.7],[15,6.71,6.9],[14,6.91,7.1],[13,7.11,7.3],[12,7.31,7.5],[11,7.51,7.6],[10,7.61,7.7],[9,7.71,7.8],[8,7.81,7.9],[7,7.91,8.1],[6,8.11,8.3],[5,8.31,8.5],[4,8.51,8.7],[3,8.71,9.0],[2,9.01,9.3],[1,9.31,9.6],[0,9.61,30.0]],"F":[[20,5.0,8.6],[19,8.61,8.65],[18,8.66,8.7],[17,8.71,8.75],[16,8.76,8.8],[15,8.81,8.98],[14,8.99,9.15],[13,9.16,9.33],[12,9.34,9.5],[11,9.51,9.75],[10,9.76,10.0],[9,10.01,10.25],[8,10.26,10.5],[7,10.51,10.93],[6,10.94,11.35],[5,11.36,11.78],[4,11.79,12.2],[3,12.21,12.63],[2,12.64,13.07],[1,13.08,13.5],[0,13.51,30.0]]}}};
+
+// ─── NEIS 점수표로 항목 점수 직접 산출 (시작 ≤ 값 ≤ 종료) ───
+// 반환: { score: 0~20, grade: 1~5 } 또는 null
+function calcItemScore(value, item, grade, sex) {
+  if (value === '' || value === null || value === undefined || isNaN(+value)) return null;
+  if (!PAPS_STD[item] || !PAPS_STD[item][grade] || !PAPS_STD[item][grade][sex]) return null;
+  const v = +value;
+  const table = PAPS_STD[item][grade][sex];
+  // 각 행 [점수, 시작, 종료] — 시작/종료 중 작은 값~큰 값 사이면 해당 점수
+  for (const [score, a, b] of table) {
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    if (v >= lo && v <= hi) {
+      return { score, grade: scoreToGrade(score) };
+    }
+  }
+  // 범위를 벗어나면 표의 최고점(맨 위) 또는 최저점(맨 아래)로 처리
+  const top = table[0], bottom = table[table.length-1];
+  const topLo = Math.min(top[1], top[2]), topHi = Math.max(top[1], top[2]);
+  // 값이 최고점 구간보다 더 좋은 쪽인지 판단
+  // 표는 점수 내림차순(20→0). 첫 행이 20점(최고).
+  // 측정값이 표 전체 범위를 벗어나면 가장 가까운 끝 점수 부여
+  if (v > Math.max(...table.flatMap(r=>[r[1],r[2]]))) {
+    return { score: top[0], grade: scoreToGrade(top[0]) };
+  }
+  return { score: bottom[0], grade: scoreToGrade(bottom[0]) };
+}
+
+// 점수(0~20) → 등급(1~5)  [NEIS 기준: 16~20=1, 12~15=2, 8~11=3, 4~7=4, 0~3=5]
+function scoreToGrade(score) {
+  if (score >= 16) return 1;
+  if (score >= 12) return 2;
+  if (score >= 8)  return 3;
+  if (score >= 4)  return 4;
+  return 5;
+}
+
+// ─── 성별 판별 (이름으로 불가 → 기본 미지정, 학년+반 기준 처리 안 함) ───
+// 학생이 성별을 선택하지 않으므로 별도 선택 없이 계산만 표시
+// → 성별 입력 추가 (step-select에서)
+
+// ─── 저장 및 결과 표시 ───────────────────────────────
 function submitData() {
   const entry = { ...window._cur, savedAt: new Date().toISOString() };
   const idx = submissions.findIndex(s=>s.grade===entry.grade&&s.class===entry.class&&s.num===entry.num);
   if (idx>=0) submissions[idx]=entry; else submissions.push(entry);
   try { localStorage.setItem(STORE_KEY, JSON.stringify(submissions)); } catch(e) {}
+
   showMsg('msg-confirm','success',`${entry.name} 학생 데이터가 저장되었습니다! 🎉`);
-  setTimeout(()=>{ showStep('step-select'); document.getElementById('msg-confirm').classList.remove('show'); }, 2200);
+  showResultCard(entry);
+}
+
+function showResultCard(entry) {
+  const g = entry.grade; // '1' or '3'
+  const sex = entry.sex || 'M'; // 기본 남자 (성별 선택 추가 예정)
+  const gradeLabel = ['','1등급','2등급','3등급','4등급','5등급'];
+  const gradeClass = ['','g1','g2','g3','g4','g5'];
+  const gradeName  = ['','🥇 1등급 (아주높음)','🥈 2등급 (높음)','🥉 3등급 (보통)','4등급 (낮음)','5등급 (아주낮음)'];
+  const badgeClass = ['','badge-1','badge-2','badge-3','badge-4','badge-5'];
+
+  // 왕복오래달리기
+  const shuttleRes = calcItemScore(entry.shuttle, 'shuttle', g, sex);
+  const shuttleScore = shuttleRes ? shuttleRes.score : null;
+  const shuttleGrade = shuttleRes ? shuttleRes.grade : null;
+
+  // 앉아윗몸굽히기 (1차·2차 중 최대값)
+  const flexVal = Math.max(
+    entry.flex1 !== '' && entry.flex1 !== undefined ? +entry.flex1 : -999,
+    entry.flex2 !== '' && entry.flex2 !== undefined ? +entry.flex2 : -999
+  );
+  const flexValFinal = flexVal === -999 ? null : flexVal;
+  const flexRes = flexValFinal !== null ? calcItemScore(flexValFinal, 'flex', g, sex) : null;
+  const flexScore = flexRes ? flexRes.score : null;
+  const flexGrade = flexRes ? flexRes.grade : null;
+
+  // 악력 (1차·2차 좌우 4개 중 최대값)
+  const gripVals = [entry.grip1r, entry.grip1l, entry.grip2r, entry.grip2l]
+    .filter(v => v !== '' && v !== undefined && v !== null)
+    .map(v => +v);
+  const gripVal = gripVals.length > 0 ? Math.max(...gripVals) : null;
+  const gripRes = gripVal !== null ? calcItemScore(gripVal, 'grip', g, sex) : null;
+  const gripScore = gripRes ? gripRes.score : null;
+  const gripGrade = gripRes ? gripRes.grade : null;
+
+  // 점수 합산 (입력된 항목만, 3항목 → 100점 환산)
+  const scores = [shuttleScore, flexScore, gripScore].filter(s => s !== null);
+  const totalRaw = scores.reduce((a,b)=>a+b, 0);
+  const inputCount = scores.length;
+  const totalScaled = inputCount > 0 ? Math.round(totalRaw / (inputCount * 20) * 100) : null;
+
+  // 최종 등급 (NEIS 신체의 능력 등급 판정표)
+  let finalGrade = null;
+  if (totalScaled !== null) {
+    if (totalScaled >= 80) finalGrade = 1;
+    else if (totalScaled >= 60) finalGrade = 2;
+    else if (totalScaled >= 40) finalGrade = 3;
+    else if (totalScaled >= 20) finalGrade = 4;
+    else finalGrade = 5;
+  }
+
+  const fmt = (v) => v !== null ? v : '-';
+  const scoreTag = (s, g2) => s !== null
+    ? `<span class="${gradeClass[g2]}">${s}점 (${gradeLabel[g2]})</span>`
+    : `<span style="color:var(--gray-300)">미입력</span>`;
+
+  const html = `
+    <div class="result-final">
+      <div class="result-badge ${finalGrade ? badgeClass[finalGrade] : 'badge-5'}">
+        ${finalGrade || '-'}
+      </div>
+      <div class="result-grade-label">신체의 능력 등급</div>
+      <div class="result-score-total">${gradeName[finalGrade] || '측정값 부족'}</div>
+      <div style="font-size:13px;color:var(--gray-500);margin-top:4px">환산 점수 ${totalScaled !== null ? totalScaled+'점' : '-'} / 100점</div>
+    </div>
+    <div class="result-items">
+      <div class="result-item">
+        <div class="result-item-label">🏃 왕복오래달리기</div>
+        <div class="result-item-val">${entry.shuttle ? entry.shuttle+'회' : '-'}</div>
+        <div class="result-item-grade">${scoreTag(shuttleScore, shuttleGrade)}</div>
+      </div>
+      <div class="result-item">
+        <div class="result-item-label">🤸 앉아윗몸굽히기</div>
+        <div class="result-item-val">${flexValFinal !== null ? flexValFinal+'cm' : '-'}</div>
+        <div class="result-item-grade">${scoreTag(flexScore, flexGrade)}</div>
+      </div>
+      <div class="result-item" style="grid-column:1/-1">
+        <div class="result-item-label">💪 악력 (최대값)</div>
+        <div class="result-item-val">${gripVal !== null ? gripVal+'kg' : '-'}</div>
+        <div class="result-item-grade">${scoreTag(gripScore, gripGrade)}</div>
+      </div>
+    </div>
+    <div class="result-note">
+      ※ 성별: ${sex==='M'?'남자':'여자'} / ${g}학년 NEIS 기준 적용<br>
+      ※ 악력은 1·2차 좌우 4회 중 최대값, 굽히기는 1·2차 중 최대값 적용<br>
+      ※ 입력 항목 점수 합산 후 100점 환산 → 신체의 능력 등급 판정<br>
+      ※ 1등급 80~100 · 2등급 60~79 · 3등급 40~59 · 4등급 20~39 · 5등급 0~19
+    </div>`;
+
+  document.getElementById('result-body').innerHTML = html;
+  document.getElementById('result-card').style.display = 'block';
+  document.getElementById('result-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function showMsg(id, type, text) {
