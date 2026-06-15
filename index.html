@@ -469,8 +469,8 @@
       </select>
     </div>
 
+    <button class="btn-dl" onclick="fetchFromSheet()" style="background:var(--blue-light);color:var(--blue);border-color:#9cc3ee">🔄 새로고침 (시트에서 다시 불러오기)</button>
     <button class="btn-dl" onclick="downloadExcel()">📥 엑셀 다운로드 (.xlsx)</button>
-    <button class="btn-dl" onclick="clearData()" style="background:#fdecea;color:#c0392b;border-color:#f5b7b1">🗑️ 전체 데이터 초기화</button>
 
     <div class="tbl-wrap">
       <table id="admin-table">
@@ -498,6 +498,7 @@ const STUDENTS = {"1-1":[{"번호":1,"이름":"김규은"},{"번호":2,"이름":
 
 const ADMIN_PW = 'posan3628!';
 const STORE_KEY = 'posan_paps_2026';
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwkapn3S8vzObK65dE6lOUyEOa7vsbJwOz0IbXc6FGwgVjVbTAPF3EFsRYfUkKNnDD-vA/exec';
 let submissions = [];
 
 // ───────────── 초기화 ─────────────
@@ -751,7 +752,19 @@ function submitData() {
   if (idx>=0) submissions[idx]=entry; else submissions.push(entry);
   try { localStorage.setItem(STORE_KEY, JSON.stringify(submissions)); } catch(e) {}
 
-  showMsg('msg-confirm','success',`${entry.name} 학생 데이터가 저장되었습니다! 🎉`);
+  // 구글시트로 전송 (no-cors: 응답은 못 받지만 전송은 됨)
+  showMsg('msg-confirm','success',`${entry.name} 학생 데이터 전송 중... ⏳`);
+  fetch(GAS_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(entry)
+  }).then(() => {
+    showMsg('msg-confirm','success',`${entry.name} 학생 데이터가 저장되었습니다! 🎉`);
+  }).catch(() => {
+    showMsg('msg-confirm','success',`${entry.name} 데이터 저장됨 (전송 확인 불가) ⚠️`);
+  });
+
   showResultCard(entry);
 }
 
@@ -858,12 +871,44 @@ function checkPw() {
   if (pw===ADMIN_PW) {
     document.getElementById('admin-locked').style.display='none';
     document.getElementById('admin-unlocked').style.display='block';
-    loadData();
-    updateFilterClass();
-    renderTable();
+    fetchFromSheet();
   } else {
     document.getElementById('pw-msg').classList.add('show');
   }
+}
+
+// 구글시트에서 전체 데이터 불러오기
+function fetchFromSheet() {
+  const tbody = document.getElementById('tbl-body');
+  const empty = document.getElementById('tbl-empty');
+  empty.style.display = 'none';
+  tbody.innerHTML = '<tr><td colspan="14" style="padding:20px;color:var(--gray-500)">⏳ 구글시트에서 데이터 불러오는 중...</td></tr>';
+
+  fetch(GAS_URL, { method: 'GET' })
+    .then(r => r.json())
+    .then(res => {
+      if (res.ok && Array.isArray(res.data)) {
+        // 시트 데이터를 submissions에 병합 (시트가 기준)
+        submissions = res.data.map(s => ({
+          grade: String(s.grade), class: String(s.class), num: +s.num,
+          name: s.name, sex: s.sex,
+          shuttle: s.shuttle, flex1: s.flex1, flex2: s.flex2,
+          grip1r: s.grip1r, grip1l: s.grip1l, grip2r: s.grip2r, grip2l: s.grip2l,
+          run50: s.run50, height: s.height, weight: s.weight
+        }));
+      } else {
+        submissions = [];
+      }
+      updateFilterClass();
+      renderTable();
+    })
+    .catch(() => {
+      // 실패 시 로컬 데이터로 폴백
+      loadData();
+      updateFilterClass();
+      renderTable();
+      tbody.insertAdjacentHTML('afterbegin', '<tr><td colspan="14" style="padding:10px;color:var(--red)">⚠️ 시트 연결 실패 — 이 기기 로컬 데이터만 표시</td></tr>');
+    });
 }
 
 function updateFilterClass() {
@@ -903,48 +948,4 @@ function renderTable() {
 
 // ───────────── 엑셀 다운로드 ─────────────
 function downloadExcel() {
-  loadData();
-  const data = getFiltered();
-  if (!data.length) { alert('다운로드할 데이터가 없습니다.'); return; }
-  const wb = XLSX.utils.book_new();
-  const COLS = ['학년도','과정명','계열명','학년','학과명','반명','반코드','번호','학생성명',
-    '왕복오래달리기(회)','앉아윗몸 앞으로 굽히기(cm) 1차','앉아윗몸 앞으로 굽히기(cm) 2차',
-    '악력(kg) 1차 오른쪽','악력(kg) 1차 왼쪽','악력(kg) 2차 오른쪽','악력(kg) 2차 왼쪽',
-    '50m 달리기(초)','신장(cm)','체중(kg)'];
-  const toRow = s => [2026,'주간','일반계',+s.grade,'일반학과',+s.class,String(s.class).padStart(2,'0'),s.num,s.name,
-    s.shuttle?+s.shuttle:'', s.flex1?+s.flex1:'', s.flex2?+s.flex2:'',
-    s.grip1r?+s.grip1r:'', s.grip1l?+s.grip1l:'', s.grip2r?+s.grip2r:'', s.grip2l?+s.grip2l:'',
-    s.run50?+s.run50:'', s.height?+s.height:'', s.weight?+s.weight:''];
-  const W = [8,6,6,5,8,5,7,5,10,14,18,18,14,14,14,14,12,9,9].map(w=>({wch:w}));
-
-  // 반별 시트
-  const grades = [...new Set(data.map(s=>s.grade))].sort();
-  grades.forEach(g=>{
-    const cls = [...new Set(data.filter(s=>s.grade===g).map(s=>s.class))].sort((a,b)=>+a-+b);
-    cls.forEach(c=>{
-      const rows = data.filter(s=>s.grade===g&&s.class===c);
-      const ws = XLSX.utils.aoa_to_sheet([COLS, ...rows.map(toRow)]);
-      ws['!cols'] = W;
-      XLSX.utils.book_append_sheet(wb, ws, `${g}학년_${c}반`);
-    });
-  });
-  // 전체 시트
-  const wsAll = XLSX.utils.aoa_to_sheet([COLS, ...data.map(toRow)]);
-  wsAll['!cols'] = W;
-  XLSX.utils.book_append_sheet(wb, wsAll, '전체');
-
-  const date = new Date().toISOString().slice(0,10);
-  XLSX.writeFile(wb, `포산고_PAPS_${date}.xlsx`);
-}
-
-// ───────────── 초기화 ─────────────
-function clearData() {
-  if (!confirm('정말 모든 데이터를 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.')) return;
-  submissions = [];
-  localStorage.removeItem(STORE_KEY);
-  renderTable();
-  alert('데이터가 초기화되었습니다.');
-}
-</script>
-</body>
-</html>
+  const data = getF
